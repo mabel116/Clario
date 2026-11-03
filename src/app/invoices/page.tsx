@@ -592,7 +592,7 @@ function InvoicesListContent() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-[24px] leading-[32px] font-semibold tracking-tight text-gray-900 dark:text-white">
+          <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-gray-900 dark:text-white">
             {isOutstandingDrilldown && targetCurrency
               ? `${targetCurrency.toUpperCase()} Outstanding Invoices`
               : isOutstandingDrilldown
@@ -610,7 +610,7 @@ function InvoicesListContent() {
           <Link
             href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
             prefetch={false}
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target"
+            className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target"
           >
             <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
             <span>Create invoice</span>
@@ -663,7 +663,7 @@ function InvoicesListContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by invoice #, client name..."
-                className="w-full py-2.5 pl-10 pr-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] leading-[18px] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-gray-400 dark:focus:border-zinc-600 transition-colors"
+                className="w-full h-10 sm:h-9 py-2 pl-10 pr-4 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none text-[13px] leading-[18px] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500 outline-none focus:outline-none focus:border-gray-300 dark:focus:border-zinc-600 transition-all"
               />
             </div>
 
@@ -671,7 +671,7 @@ function InvoicesListContent() {
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Status Pill */}
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] leading-none transition-colors focus:outline-none">
+                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2 sm:h-9 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] leading-none transition-all outline-none focus:outline-none cursor-pointer">
                   <span className="text-[13px] leading-none font-medium text-gray-500 dark:text-zinc-400">
                     Status:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
@@ -707,7 +707,7 @@ function InvoicesListContent() {
               {/* Currency Pill */}
               {!targetCurrency && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] leading-none transition-colors focus:outline-none">
+                  <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2 sm:h-9 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] leading-none transition-all outline-none focus:outline-none cursor-pointer">
                     <span className="text-[13px] leading-none font-medium text-gray-500 dark:text-zinc-400">
                       Currency:{' '}
                       <span className="font-medium text-gray-900 dark:text-white">
@@ -743,7 +743,7 @@ function InvoicesListContent() {
 
               {/* Issue Date Pill */}
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] leading-none transition-colors focus:outline-none">
+                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2 sm:h-9 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] leading-none transition-all outline-none focus:outline-none cursor-pointer">
                   <span className="text-[13px] leading-none font-medium text-gray-500 dark:text-zinc-400">
                     Issue Date:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
@@ -778,7 +778,7 @@ function InvoicesListContent() {
 
               {/* Due Date Pill */}
               <DropdownMenu>
-                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] leading-none transition-colors focus:outline-none">
+                <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-3 py-2 sm:h-9 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] leading-none transition-all outline-none focus:outline-none cursor-pointer">
                   <span className="text-[13px] leading-none font-medium text-gray-500 dark:text-zinc-400">
                     Due Date:{' '}
                     <span className="font-medium text-gray-900 dark:text-white">
@@ -888,7 +888,7 @@ function InvoicesListContent() {
                             <Link
                               href={`/invoices/${inv.id}?from=${encodeURIComponent(currentPathWithQuery)}`}
                               prefetch={false}
-                              className="text-[14px] leading-[20px] font-medium text-gray-900 dark:text-white tabular-nums no-underline hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                              className="text-[14px] leading-[20px] font-medium text-gray-900 dark:text-white tabular-nums no-underline transition-colors"
                             >
                               {inv.invoice_number}
                             </Link>
@@ -956,7 +956,7 @@ function InvoicesListContent() {
                           <td className="py-3.5 px-4 whitespace-nowrap text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-lg mx-auto text-gray-800 hover:text-gray-900 dark:text-zinc-200 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#222226] transition-colors focus:outline-none"
+                                className="inline-flex items-center justify-center h-8 w-8 rounded-lg mx-auto bg-transparent border-0 shadow-none text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#222226] transition-colors outline-none focus:outline-none focus-visible:outline-none cursor-pointer"
                                 aria-label={`Actions for invoice ${inv.invoice_number}`}
                               >
                                 <MoreVertical className="h-4 w-4 shrink-0" strokeWidth={2} />

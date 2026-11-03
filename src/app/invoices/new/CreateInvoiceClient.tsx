@@ -30,6 +30,7 @@ import { ClientDetail, InvoiceDetail } from '../../../lib/data/types';
 import { ProfileRow } from '../../../lib/sync/schema';
 import { cn } from '../../../lib/utils';
 import { DatePickerPopover, formatDateDisplay } from '../../../components/ui/DatePickerPopover';
+import { AddClientModal } from '../../../components/clients/AddClientModal';
 
 interface CurrencyItem {
   code: string;
@@ -275,23 +276,8 @@ export function CreateInvoiceClient() {
   const [isTermsDropdownOpen, setIsTermsDropdownOpen] = useState(false);
   const termsDropdownRef = useRef<HTMLDivElement>(null);
 
-  const [isModalCurrencyDropdownOpen, setIsModalCurrencyDropdownOpen] = useState(false);
-  const modalCurrencyDropdownRef = useRef<HTMLDivElement>(null);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-
-  // Modal Add Client form state
-  const [modalClientType, setModalClientType] = useState<'individual' | 'business'>('individual');
-  const [modalFirstName, setModalFirstName] = useState('');
-  const [modalLastName, setModalLastName] = useState('');
-  const [modalBusinessName, setModalBusinessName] = useState('');
-  const [modalEmail, setModalEmail] = useState('');
-  const [modalPhone, setModalPhone] = useState('');
-  const [modalAddress, setModalAddress] = useState('');
-  const [modalCurrency, setModalCurrency] = useState('USD');
-  const [modalNote, setModalNote] = useState('');
-  const [isSavingClient, setIsSavingClient] = useState(false);
 
   // Click outside & Escape dismissal for custom popovers
   useEffect(() => {
@@ -306,9 +292,6 @@ export function CreateInvoiceClient() {
       if (termsDropdownRef.current && !termsDropdownRef.current.contains(target)) {
         setIsTermsDropdownOpen(false);
       }
-      if (modalCurrencyDropdownRef.current && !modalCurrencyDropdownRef.current.contains(target)) {
-        setIsModalCurrencyDropdownOpen(false);
-      }
     }
 
     function handleKeyDown(e: KeyboardEvent) {
@@ -316,7 +299,6 @@ export function CreateInvoiceClient() {
         setIsClientDropdownOpen(false);
         setIsCurrencyDropdownOpen(false);
         setIsTermsDropdownOpen(false);
-        setIsModalCurrencyDropdownOpen(false);
       }
     }
 
@@ -343,7 +325,6 @@ export function CreateInvoiceClient() {
   useEffect(() => {
     if (profile?.default_currency) {
       setCurrency((prev) => (prev === 'USD' ? profile.default_currency!.toUpperCase() : prev));
-      setModalCurrency((prev) => (prev === 'USD' ? profile.default_currency!.toUpperCase() : prev));
     }
   }, [profile?.default_currency]);
 
@@ -706,66 +687,7 @@ export function CreateInvoiceClient() {
     }
   };
 
-  // Add Client Modal submission (Zero window.alert)
-  const handleModalSaveClient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const name =
-      modalClientType === 'individual'
-        ? `${modalFirstName.trim()} ${modalLastName.trim()}`.trim()
-        : modalBusinessName.trim();
-
-    if (!name) {
-      showToast('Please enter client name', 'info');
-      return;
-    }
-
-    if (modalEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(modalEmail.trim())) {
-      showToast('Please enter a valid email address', 'info');
-      return;
-    }
-
-    setIsSavingClient(true);
-    try {
-      const combinedNotes = [
-        modalAddress.trim() ? `Address: ${modalAddress.trim()}` : '',
-        modalNote.trim(),
-      ]
-        .filter(Boolean)
-        .join('\n');
-
-      const newId = await ClientRepo.create({
-        name,
-        company: modalClientType === 'business' ? modalBusinessName.trim() : null,
-        email: modalEmail.trim() || null,
-        phone: modalPhone.trim() || null,
-        notes: combinedNotes || null,
-        default_currency: modalCurrency || null,
-      });
-
-      setClientId(newId);
-      if (modalCurrency) {
-        setCurrency(modalCurrency.toUpperCase());
-      }
-      setClientError(false);
-      setIsAddClientOpen(false);
-      showToast('Client added successfully');
-
-      // Reset modal inputs
-      setModalFirstName('');
-      setModalLastName('');
-      setModalBusinessName('');
-      setModalEmail('');
-      setModalPhone('');
-      setModalAddress('');
-      setModalNote('');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to create client';
-      showToast(msg, 'info');
-    } finally {
-      setIsSavingClient(false);
-    }
-  };
-
+  
   // Render Skeleton while data query is resolving (ADR 036 Zero-CLS)
   if (isDataLoading) {
     if (showSkeleton) {
@@ -806,9 +728,9 @@ export function CreateInvoiceClient() {
                   <button
                     type="button"
                     onClick={() => setViewMode('form')}
-                    className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     <span>Edit Invoice</span>
                   </button>
 
@@ -816,9 +738,9 @@ export function CreateInvoiceClient() {
                     type="button"
                     onClick={handleDownloadPDF}
                     disabled={isDownloadingPdf}
-                    className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50"
+                    className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                   >
-                    <Download className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Download className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     <span>{isDownloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
                   </button>
 
@@ -826,7 +748,7 @@ export function CreateInvoiceClient() {
                     type="button"
                     onClick={() => handleSaveInvoice('draft', true)}
                     disabled={isSubmitting}
-                    className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50"
+                    className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                   >
                     <span>{isSubmitting ? 'Saving...' : 'Save Invoice'}</span>
                   </button>
@@ -1112,7 +1034,7 @@ export function CreateInvoiceClient() {
                 <Link
                   href={fromUrl}
                   prefetch={false}
-                  className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center no-underline transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center no-underline transition-all outline-none focus:outline-none cursor-pointer"
                 >
                   Cancel
                 </Link>
@@ -1121,7 +1043,7 @@ export function CreateInvoiceClient() {
                   type="button"
                   onClick={() => handleSaveInvoice('draft')}
                   disabled={isSubmitting}
-                  className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center whitespace-nowrap transition-colors disabled:opacity-50"
+                  className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center whitespace-nowrap transition-all outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? 'Saving...' : 'Save as Draft'}
                 </button>
@@ -1129,7 +1051,7 @@ export function CreateInvoiceClient() {
                 <button
                   type="button"
                   onClick={handlePreview}
-                  className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                  className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors outline-none focus:outline-none cursor-pointer"
                 >
                   Preview Invoice
                 </button>
@@ -1729,290 +1651,21 @@ export function CreateInvoiceClient() {
         </div>
       </div>
 
-      {/* Portal Add New Client Modal (Matching Add Clients_2.jpg 1:1, strictly max-w-[480px]) */}
-      {isAddClientOpen && isMounted && createPortal(
-        <div
-          onClick={() => setIsAddClientOpen(false)}
-          onTouchMove={(e) => {
-            // Prevent touch-scrolling the page behind the backdrop
-            if (e.target === e.currentTarget) {
-              e.preventDefault();
+      {/* Shared Add New Client Modal */}
+      {isAddClientOpen && (
+        <AddClientModal
+          defaultCurrency={currency}
+          onClose={() => setIsAddClientOpen(false)}
+          onCreated={(newId, clientCurrency) => {
+            setClientId(newId);
+            if (clientCurrency) {
+              setCurrency(clientCurrency.toUpperCase());
             }
+            setClientError(false);
+            setIsAddClientOpen(false);
+            showToast('Client added successfully');
           }}
-          className="fixed inset-0 z-[100] w-screen h-dvh bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 touch-none overscroll-none"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={clientDragOffsetY > 0 ? { transform: `translateY(${clientDragOffsetY}px)`, transition: 'none' } : undefined}
-            data-popover="true"
-            className="w-full sm:max-w-[460px] h-[85dvh] sm:h-auto sm:max-h-[90dvh] rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
-          >
-            {/* Mobile Drag Handle */}
-            <div
-              onTouchStart={(e) => {
-                clientDragStartY.current = e.touches[0].clientY;
-              }}
-              onTouchMove={(e) => {
-                if (clientDragStartY.current !== null) {
-                  const delta = Math.max(0, e.touches[0].clientY - clientDragStartY.current);
-                  setClientDragOffsetY(delta);
-                }
-              }}
-              onTouchEnd={() => {
-                if (clientDragOffsetY > 70) {
-                  setIsAddClientOpen(false);
-                }
-                setClientDragOffsetY(0);
-                clientDragStartY.current = null;
-              }}
-              className="sm:hidden pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
-            >
-              <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-700 mx-auto" />
-            </div>
-            <div
-              onTouchStart={(e) => {
-                clientDragStartY.current = e.touches[0].clientY;
-              }}
-              onTouchMove={(e) => {
-                if (clientDragStartY.current !== null) {
-                  const delta = Math.max(0, e.touches[0].clientY - clientDragStartY.current);
-                  setClientDragOffsetY(delta);
-                }
-              }}
-              onTouchEnd={() => {
-                if (clientDragOffsetY > 70) {
-                  setIsAddClientOpen(false);
-                }
-                setClientDragOffsetY(0);
-                clientDragStartY.current = null;
-              }}
-              className="px-5 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-gray-100 dark:border-[#27272a] flex items-start justify-between gap-3 shrink-0"
-            >
-              <div>
-                <h3 className="text-[17px] leading-[22px] font-semibold text-gray-900 dark:text-white">
-                  Add New Client
-                </h3>
-                <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-0.5">
-                  Enter client contact and currency details.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddClientOpen(false)}
-                className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#222226] text-gray-800 dark:text-zinc-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="h-4 w-4 text-gray-800 dark:text-zinc-200" strokeWidth={2.25} />
-              </button>
-            </div>
-
-            <form onSubmit={handleModalSaveClient} className="flex flex-col flex-1 min-h-0 font-sans text-left">
-              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5 space-y-4">
-              {/* Client Type Radio Toggle */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-6 pt-1">
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-[13px] font-medium text-gray-800 dark:text-zinc-200">
-                    <input
-                      type="radio"
-                      name="modalClientType"
-                      value="individual"
-                      checked={modalClientType === 'individual'}
-                      onChange={() => setModalClientType('individual')}
-                      className="text-blue-600 border-blue-600 focus:ring-blue-500 h-4 w-4"
-                    />
-                    Individual
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-[13px] font-medium text-gray-800 dark:text-zinc-200">
-                    <input
-                      type="radio"
-                      name="modalClientType"
-                      value="business"
-                      checked={modalClientType === 'business'}
-                      onChange={() => setModalClientType('business')}
-                      className="text-blue-600 border-blue-600 focus:ring-blue-500 h-4 w-4"
-                    />
-                    Business
-                  </label>
-                </div>
-              </div>
-
-              {/* Row 1: Names (NO asterisk!) */}
-              {modalClientType === 'individual' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                      First Name
-                    </label>
-                    <input
-                      type="text"
-                      value={modalFirstName}
-                      onChange={(e) => setModalFirstName(e.target.value)}
-                      placeholder="Lisa"
-                      className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                      Last Name
-                    </label>
-                    <input
-                      type="text"
-                      value={modalLastName}
-                      onChange={(e) => setModalLastName(e.target.value)}
-                      placeholder="Simpson"
-                      className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                    Business Name
-                  </label>
-                  <input
-                    type="text"
-                    value={modalBusinessName}
-                    onChange={(e) => setModalBusinessName(e.target.value)}
-                    placeholder="Acme Corp"
-                    className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                  />
-                </div>
-              )}
-
-              {/* Row 2: Contact (Side-by-Side 2-Column Grid on sm, stacked on mobile) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={modalEmail}
-                    onChange={(e) => setModalEmail(e.target.value)}
-                    placeholder="lisa.simpson@gmail.com"
-                    className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={modalPhone}
-                    onChange={(e) => setModalPhone(e.target.value)}
-                    placeholder="+234 000 000 0000"
-                    className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                  />
-                </div>
-              </div>
-
-              {/* Row 3: Address */}
-              <div>
-                <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                  Address
-                </label>
-                <input
-                  type="text"
-                  value={modalAddress}
-                  onChange={(e) => setModalAddress(e.target.value)}
-                  placeholder="e.g. TRX-00182"
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors"
-                />
-              </div>
-
-              {/* Row 4: Preferred Currency (Optional) Custom Popover */}
-              <div className="space-y-1" ref={modalCurrencyDropdownRef}>
-                <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                  Preferred Currency (Optional)
-                </label>
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalCurrencyDropdownOpen((prev) => !prev)}
-                    className={cn(
-                      'w-full h-10 px-3.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border text-[13px] font-medium text-gray-900 dark:text-white flex items-center justify-between text-left transition-colors',
-                      'focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20',
-                      isModalCurrencyDropdownOpen
-                        ? 'border-gray-300 dark:border-zinc-700 bg-[#F9FAFB] dark:bg-[#121215]'
-                        : 'border-gray-200/80 dark:border-[#27272a]'
-                    )}
-                  >
-                    <span className={modalCurrency ? 'text-gray-900 dark:text-white' : 'text-gray-400'}>
-                      {modalCurrency
-                        ? CURRENCIES_LIST.find((c) => c.code === modalCurrency)?.label || modalCurrency
-                        : 'Select currency'}
-                    </span>
-                    <ChevronDown className="h-4 w-4 text-gray-400 shrink-0" />
-                  </button>
-
-                  {isModalCurrencyDropdownOpen && (
-                    <div data-popover="true" className="absolute z-30 left-0 right-0 mt-1 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 shadow-none max-h-[180px] overflow-y-auto space-y-0.5">
-                      {CURRENCIES_LIST.map((c) => {
-                        const isSelected = c.code === modalCurrency;
-                        return (
-                          <button
-                            key={c.code}
-                            type="button"
-                            onClick={() => {
-                              setModalCurrency(c.code);
-                              setIsModalCurrencyDropdownOpen(false);
-                            }}
-                            className={cn(
-                              'w-full px-3 py-2 rounded-lg text-left text-[13px] flex items-center justify-between transition-colors',
-                              isSelected
-                                ? 'bg-gray-100 dark:bg-[#222226] text-gray-900 dark:text-white font-medium'
-                                : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226]'
-                            )}
-                          >
-                            <span>{c.label}</span>
-                            {isSelected && (
-                              <Check className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 5: Note (Optional) */}
-              <div>
-                <label className="block text-[12px] font-medium text-gray-700 dark:text-zinc-300 mb-1">
-                  Note (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={modalNote}
-                  onChange={(e) => setModalNote(e.target.value)}
-                  placeholder="Add a note..."
-                  className="w-full min-h-[58px] p-2.5 rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-200/80 dark:border-[#27272a] text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15 dark:focus:ring-blue-500/20 transition-colors resize-none"
-                />
-              </div>
-
-              </div>
-              {/* Pinned Safe-Area Footer */}
-              <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddClientOpen(false)}
-                  className="h-11 sm:h-10 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingClient}
-                  className="h-11 sm:h-10 w-full sm:w-auto px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
-                >
-                  {isSavingClient ? 'Adding...' : 'Add New Client'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
+        />
       )}
     </div>
   );

@@ -117,7 +117,7 @@ function PrimaryNavigationLinks() {
             href={item.href}
             prefetch={false}
             className={cn(
-              'flex items-center gap-3 h-10 px-3.5 rounded-xl text-sm transition-colors tap-target',
+              'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -156,7 +156,7 @@ function PrimaryNavigationLinksFallback() {
             href={item.href}
             prefetch={false}
             className={cn(
-              'flex items-center gap-3 h-10 px-3.5 rounded-xl text-sm transition-colors tap-target',
+              'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -191,7 +191,7 @@ function SettingsSidebarLink() {
       href="/settings"
       prefetch={false}
       className={cn(
-        'flex items-center gap-3 h-10 px-3.5 rounded-xl text-sm transition-colors tap-target',
+        'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
         isActive
           ? 'bg-blue-600 text-white font-medium shadow-none'
           : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -217,7 +217,7 @@ function SettingsSidebarLinkFallback() {
     <Link
       href="/settings"
       prefetch={false}
-      className="flex items-center gap-3 h-10 px-3.5 rounded-xl text-sm font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21] transition-colors tap-target"
+      className="flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21] transition-colors tap-target"
     >
       <Settings
         className="h-4 w-4 shrink-0 text-gray-400 dark:text-zinc-500 group-hover:text-gray-700 dark:group-hover:text-zinc-300 transition-colors"

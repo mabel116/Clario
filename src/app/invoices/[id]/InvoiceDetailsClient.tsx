@@ -476,9 +476,9 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 type="button"
                 onClick={handleDownloadPDF}
                 disabled={isGeneratingPDF}
-                className="h-10 px-3.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 transition-colors no-underline disabled:opacity-50"
+                className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 transition-all no-underline disabled:opacity-50 outline-none focus:outline-none cursor-pointer"
               >
-                <Download className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>{isGeneratingPDF ? 'Downloading...' : 'Download PDF'}</span>
               </button>
 
@@ -486,9 +486,9 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 <Link
                   href={editHref}
                   prefetch={false}
-                  className="h-10 px-3.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 transition-colors no-underline"
+                  className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 transition-all no-underline outline-none focus:outline-none cursor-pointer"
                 >
-                  <Pencil className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>Edit Invoice</span>
                 </Link>
               )}
@@ -498,7 +498,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={() => setShowDeleteModal(true)}
-                    className="h-10 px-3.5 rounded-xl border border-rose-200 dark:border-rose-500/20 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-[13px] font-medium text-rose-700 dark:text-rose-400 inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="h-9 px-3.5 rounded-xl border border-rose-200 dark:border-rose-500/20 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-[13px] font-medium text-rose-700 dark:text-rose-400 inline-flex items-center justify-center gap-1.5 transition-colors outline-none focus:outline-none cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={2} />
                     <span>Delete Draft</span>
@@ -506,7 +506,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={handleOpenMarkSent}
-                    className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="h-9 px-3.5 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors outline-none focus:outline-none cursor-pointer"
                   >
                     <Send className="h-4 w-4" strokeWidth={2} />
                     <span>Mark as Sent</span>
@@ -519,16 +519,16 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={() => setShowVoidModal(true)}
-                    className="h-10 px-3.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Ban className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Ban className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Void Invoice</span>
                   </button>
                   {balanceDueMinor > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowRecordPayment(true)}
-                      className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="h-9 px-3.5 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors outline-none focus:outline-none cursor-pointer"
                     >
                       <span>Record Payment</span>
                     </button>
@@ -544,7 +544,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={() => setShowRecordPayment(true)}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors outline-none focus:outline-none cursor-pointer"
                   >
                     Record Payment
                   </button>
@@ -552,19 +552,19 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     type="button"
                     onClick={handleDownloadPDF}
                     disabled={isGeneratingPDF}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Download className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Download className="h-4 w-4" strokeWidth={1.75} />
                     <span>Download PDF</span>
                   </button>
                   <div className="relative" ref={mobileMoreRef}>
                     <button
                       type="button"
                       onClick={() => setMobileMoreOpen((prev) => !prev)}
-                      className="h-10 w-10 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] inline-flex items-center justify-center text-gray-700 dark:text-zinc-300 shrink-0 transition-colors cursor-pointer"
+                      className="h-10 w-10 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] inline-flex items-center justify-center text-gray-700 dark:text-zinc-200 shrink-0 transition-all outline-none focus:outline-none cursor-pointer"
                       aria-label="More actions"
                     >
-                      <MoreHorizontal className="h-4 w-4 text-gray-700 dark:text-zinc-300" strokeWidth={2} />
+                      <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
                     </button>
                     {mobileMoreOpen && (
                       <div
@@ -601,27 +601,27 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     type="button"
                     onClick={handleDownloadPDF}
                     disabled={isGeneratingPDF}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Download className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Download className="h-4 w-4" strokeWidth={1.75} />
                     <span>Download PDF</span>
                   </button>
                   <Link
                     href={editHref}
                     prefetch={false}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
                     <span>Edit Invoice</span>
                   </Link>
                   <div className="relative" ref={mobileMoreRef}>
                     <button
                       type="button"
                       onClick={() => setMobileMoreOpen((prev) => !prev)}
-                      className="h-10 w-10 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] inline-flex items-center justify-center text-gray-700 dark:text-zinc-300 shrink-0 transition-colors cursor-pointer"
+                      className="h-10 w-10 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] inline-flex items-center justify-center text-gray-700 dark:text-zinc-200 shrink-0 transition-all outline-none focus:outline-none cursor-pointer"
                       aria-label="More actions"
                     >
-                      <MoreHorizontal className="h-4 w-4 text-gray-700 dark:text-zinc-300" strokeWidth={2} />
+                      <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
                     </button>
                     {mobileMoreOpen && (
                       <div
@@ -648,7 +648,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={handleOpenMarkSent}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors outline-none focus:outline-none cursor-pointer"
                   >
                     <Send className="h-4 w-4" strokeWidth={2} />
                     <span>Mark as Sent</span>
@@ -656,19 +656,19 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <Link
                     href={editHref}
                     prefetch={false}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-colors cursor-pointer"
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
                     <span>Edit Invoice</span>
                   </Link>
                   <div className="relative" ref={mobileMoreRef}>
                     <button
                       type="button"
                       onClick={() => setMobileMoreOpen((prev) => !prev)}
-                      className="h-10 w-10 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] inline-flex items-center justify-center text-gray-700 dark:text-zinc-300 shrink-0 transition-colors cursor-pointer"
+                      className="h-10 w-10 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] inline-flex items-center justify-center text-gray-700 dark:text-zinc-200 shrink-0 transition-all outline-none focus:outline-none cursor-pointer"
                       aria-label="More actions"
                     >
-                      <MoreHorizontal className="h-4 w-4 text-gray-700 dark:text-zinc-300" strokeWidth={2} />
+                      <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
                     </button>
                     {mobileMoreOpen && (
                       <div
@@ -707,9 +707,9 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   type="button"
                   onClick={handleDownloadPDF}
                   disabled={isGeneratingPDF}
-                  className="w-full h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer"
+                  className="w-full h-10 px-4 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
                 >
-                  <Download className="h-4 w-4 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                  <Download className="h-4 w-4" strokeWidth={1.75} />
                   <span>Download PDF</span>
                 </button>
               ) : null}

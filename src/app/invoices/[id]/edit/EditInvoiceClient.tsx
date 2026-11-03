@@ -667,9 +667,9 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   <button
                     type="button"
                     onClick={() => setViewMode('form')}
-                    className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     <span>Edit Invoice</span>
                   </button>
 
@@ -677,9 +677,9 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     type="button"
                     onClick={handleDownloadPDF}
                     disabled={isDownloadingPdf}
-                    className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50"
+                    className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                   >
-                    <Download className="h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
+                    <Download className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     <span>{isDownloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
                   </button>
 
@@ -687,7 +687,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     type="button"
                     onClick={handleSave}
                     disabled={isSubmitting}
-                    className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50"
+                    className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                   >
                     <span>{isSubmitting ? 'Saving...' : 'Save Changes'}</span>
                   </button>
@@ -967,7 +967,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 <Link
                   href={backUrl}
                   prefetch={false}
-                  className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center no-underline transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center no-underline transition-all outline-none focus:outline-none cursor-pointer"
                 >
                   Cancel
                 </Link>
@@ -975,7 +975,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 <button
                   type="button"
                   onClick={() => setViewMode('preview')}
-                  className="h-10 px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                  className="h-9 px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center whitespace-nowrap transition-all outline-none focus:outline-none cursor-pointer"
                 >
                   Preview Invoice
                 </button>
@@ -984,7 +984,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   type="button"
                   onClick={handleSave}
                   disabled={isSubmitting}
-                  className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors disabled:opacity-50"
+                  className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors outline-none focus:outline-none disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? 'Saving...' : 'Save Changes'}
                 </button>

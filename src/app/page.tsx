@@ -432,7 +432,7 @@ function DashboardView() {
         {!isFirstRun && !isLoading && (
           <div className="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-auto">
             {/* Period Selector */}
-            <div className="inline-flex items-center h-10 bg-gray-100 dark:bg-[#1c1c21] p-1 rounded-xl border border-gray-200 dark:border-[#27272a]">
+            <div className="inline-flex items-center h-10 sm:h-9 bg-gray-100 dark:bg-[#1c1c21] p-1 sm:p-0.5 rounded-xl border border-gray-200 dark:border-[#27272a]">
               {([30, 90, 365] as const).map((days) => {
                 const label = days === 365 ? 'This Year' : `${days} Days`;
                 const isActive = periodDays === days;
@@ -442,7 +442,7 @@ function DashboardView() {
                     type="button"
                     onClick={() => setPeriodDays(days)}
                     className={cn(
-                      'h-8 px-3 text-xs font-medium rounded-lg transition-all tap-target',
+                      'h-8 sm:h-[30px] px-3 text-xs font-medium rounded-lg transition-all tap-target',
                       isActive
                         ? 'bg-white dark:bg-[#27272a] text-gray-900 dark:text-white font-medium'
                         : 'text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white font-medium transition-colors'
@@ -458,7 +458,7 @@ function DashboardView() {
             <Link
               href="/invoices/new?from=/"
               prefetch={false}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors tap-target"
+              className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors tap-target"
             >
               <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span className="leading-none">Create invoice</span>

@@ -116,6 +116,7 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
   const [isMethodDropdownOpen, setIsMethodDropdownOpen] = useState(false);
   const invoiceContainerRef = useRef<HTMLDivElement>(null);
   const methodContainerRef = useRef<HTMLDivElement>(null);
+  const initializedInvoiceIdRef = useRef<string | null>(null);
 
   // Client invoices (when opened without specific invoiceId)
   const { data: clientInvoices, isLoading: isInvoicesLoading } = useInvoicesForClient(clientId);
@@ -179,10 +180,11 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
 
   // Sync default amount when activeInvoice resolves
   useEffect(() => {
-    if (activeInvoice && !amount) {
+    if (activeInvoice && initializedInvoiceIdRef.current !== activeInvoice.id) {
       setAmount(formatFullBalance(activeInvoice.balanceDueMinor, activeInvoice.currency));
+      initializedInvoiceIdRef.current = activeInvoice.id;
     }
-  }, [activeInvoice, amount]);
+  }, [activeInvoice]);
 
   const currency = activeInvoice?.currency || 'USD';
 
@@ -660,19 +662,19 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
               </div>
             </div>
 
-            {/* Pinned Safe-Area Footer (Equal 50/50 on mobile, h-11 sm:h-10) */}
+            {/* Pinned Safe-Area Footer (Equal 50/50 on mobile, h-9) */}
             <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="h-11 sm:h-10 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center"
+                className="h-9 w-full sm:w-auto px-4 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 transition-all cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-11 sm:h-10 w-full sm:w-auto px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
+                className="h-9 w-full sm:w-auto px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
               >
                 {isSubmitting ? 'Recording...' : 'Record Payment'}
               </button>
