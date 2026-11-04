@@ -499,8 +499,8 @@ export function AddClientModal({
                   ? 'Saving...'
                   : 'Adding...'
                 : isEditing
-                ? 'Save Changes'
-                : 'Add New Client'}
+                  ? 'Save Changes'
+                  : 'Add New Client'}
             </button>
           </div>
         </form>
