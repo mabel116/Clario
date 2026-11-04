@@ -4,6 +4,7 @@ import { InvoiceDetail, ClientDetail } from '../lib/data/types';
 import { ProfileRow } from '../lib/sync/schema';
 import { formatMoney } from '../lib/money';
 import { INTER_REGULAR_B64, INTER_BOLD_B64 } from './fonts';
+import { formatDateDisplay } from './ui/DatePickerPopover';
 
 // Register embedded Inter Fonts for network-independent offline PDF generation
 Font.register({
@@ -19,7 +20,7 @@ const styles = StyleSheet.create({
     padding: 40,
     fontSize: 9,
     fontFamily: 'Inter',
-    color: '#1e293b',
+    color: '#111827',
     backgroundColor: '#ffffff',
     display: 'flex',
     flexDirection: 'column'
@@ -29,23 +30,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-    paddingBottom: 20,
-    marginBottom: 20
+    borderBottomWidth: 0,
+    marginBottom: 24
   },
   businessDetails: {
     maxWidth: '60%'
   },
   businessName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: 700,
-    color: '#0f172a',
+    color: '#111827',
     marginBottom: 4
   },
   businessAddress: {
-    fontSize: 8,
-    color: '#64748b',
+    fontSize: 9,
+    fontWeight: 400,
+    color: '#6B7280',
     lineHeight: 1.4
   },
   invoiceMeta: {
@@ -53,68 +53,87 @@ const styles = StyleSheet.create({
     textAlign: 'right'
   },
   invoiceTitle: {
-    fontSize: 16,
+    fontSize: 22,
     fontWeight: 700,
-    color: '#4f46e5',
+    color: '#111827',
     textTransform: 'uppercase',
-    letterSpacing: 1
+    letterSpacing: 0.5
   },
   invoiceNumber: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: '#0f172a',
-    fontFamily: 'Courier', // monospace look for document IDs
-    marginTop: 2,
-    marginBottom: 6
-  },
-  timelineText: {
-    fontSize: 8,
-    color: '#64748b',
-    lineHeight: 1.4
+    fontSize: 9,
+    fontWeight: 400,
+    color: '#6B7280',
+    fontFamily: 'Inter',
+    marginTop: 4
   },
   billingContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 25
+    alignItems: 'flex-start',
+    marginBottom: 24
   },
   billingBlock: {
-    width: '45%'
+    width: '48%'
   },
-  sectionTitle: {
-    fontSize: 8,
+  datesBlock: {
+    width: '48%',
+    alignItems: 'flex-end',
+    textAlign: 'right'
+  },
+  billedToLabel: {
+    fontSize: 8.5,
     fontWeight: 700,
-    color: '#64748b',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 6
+    color: '#6B7280',
+    marginBottom: 4
   },
   clientName: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: 700,
-    color: '#0f172a',
+    color: '#111827',
     marginBottom: 2
   },
+  clientCompany: {
+    fontSize: 8.5,
+    color: '#4B5563',
+    lineHeight: 1.4,
+    marginBottom: 1
+  },
   clientText: {
-    fontSize: 8,
-    color: '#475569',
+    fontSize: 8.5,
+    color: '#6B7280',
     lineHeight: 1.4
+  },
+  dateRow: {
+    fontSize: 9,
+    lineHeight: 1.5,
+    marginBottom: 2
+  },
+  dateLabel: {
+    fontSize: 9,
+    color: '#6B7280',
+    fontWeight: 400
+  },
+  dateValue: {
+    fontSize: 9,
+    color: '#111827',
+    fontWeight: 700
   },
   // Table layout styles with pagination repeat header support
   tableHeader: {
     flexDirection: 'row',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F8FAFC',
     borderBottomWidth: 1,
-    borderBottomColor: '#cbd5e1',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    borderBottomColor: '#E5E7EB',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     alignItems: 'center'
   },
   tableRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#F3F4F6',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
     alignItems: 'center'
   },
   colDesc: {
@@ -122,92 +141,83 @@ const styles = StyleSheet.create({
     paddingRight: 10
   },
   colQty: {
-    width: 60,
-    textAlign: 'center'
+    width: 65,
+    textAlign: 'left'
   },
   colPrice: {
-    width: 80,
+    width: 85,
     textAlign: 'right'
   },
   colTotal: {
-    width: 80,
+    width: 85,
     textAlign: 'right'
   },
   headerText: {
-    fontSize: 7,
-    fontWeight: 700,
-    color: '#475569',
-    textTransform: 'uppercase'
-  },
-  cellText: {
     fontSize: 8,
-    color: '#334155',
+    fontWeight: 700,
+    color: '#6B7280'
+  },
+  cellDescText: {
+    fontSize: 8.5,
+    fontWeight: 400,
+    color: '#1F2937',
     lineHeight: 1.3
   },
   cellTextBold: {
-    fontSize: 8,
+    fontSize: 8.5,
     fontWeight: 700,
-    color: '#0f172a'
+    color: '#111827',
+    lineHeight: 1.3
   },
-  // Summary block
+  // Totals & Summary section
   summaryContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginTop: 20,
-    marginBottom: 30
-  },
-  notesBlock: {
-    width: '55%',
-    backgroundColor: '#f8fafc',
-    padding: 10,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#f1f5f9'
-  },
-  notesText: {
-    fontSize: 7.5,
-    color: '#475569',
-    lineHeight: 1.4
+    justifyContent: 'flex-end',
+    marginTop: 16,
+    marginBottom: 16
   },
   totalsBlock: {
-    width: '35%',
+    width: '42%',
     alignItems: 'flex-end'
   },
   totalsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     width: '100%',
     paddingVertical: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9'
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#F3F4F6'
   },
-  totalsRowFinal: {
+  totalsRowPrimary: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     width: '100%',
-    paddingVertical: 6,
-    marginTop: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0'
+    paddingVertical: 8
   },
-  totalsLabel: {
-    fontSize: 8,
-    color: '#64748b',
+  totalsLabelSecondary: {
+    fontSize: 8.5,
+    color: '#6B7280',
     fontWeight: 700
   },
-  totalsValue: {
+  totalsValueSecondary: {
     fontSize: 9,
     fontWeight: 700,
-    color: '#0f172a'
+    color: '#374151'
   },
-  balanceDueValue: {
-    fontSize: 11,
+  totalAmountLabel: {
+    fontSize: 10.5,
     fontWeight: 700,
-    color: '#4f46e5'
+    color: '#111827'
+  },
+  totalAmountValue: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#111827'
   },
   paidBadge: {
-    marginTop: 10,
+    marginTop: 8,
     paddingVertical: 4,
     paddingHorizontal: 8,
     backgroundColor: '#ecfdf5',
@@ -223,6 +233,26 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5
   },
+  // Full-width Customer Notes section below totals
+  notesSection: {
+    width: '100%',
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    paddingTop: 14,
+    marginTop: 8,
+    marginBottom: 24
+  },
+  notesLabel: {
+    fontSize: 8.5,
+    fontWeight: 700,
+    color: '#4B5563',
+    marginBottom: 4
+  },
+  notesText: {
+    fontSize: 8.5,
+    color: '#6B7280',
+    lineHeight: 1.4
+  },
   // Footer and page number styling
   footerContainer: {
     position: 'absolute',
@@ -230,7 +260,7 @@ const styles = StyleSheet.create({
     left: 40,
     right: 40,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#F3F4F6',
     paddingTop: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -238,7 +268,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 7,
-    color: '#94a3b8'
+    color: '#9CA3AF'
   }
 });
 
@@ -250,7 +280,9 @@ interface InvoicePDFDocumentProps {
 
 export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocumentProps) {
   const isSettled = invoice.balanceDueMinor <= 0;
-  
+  const formattedIssueDate = invoice.issue_date ? formatDateDisplay(invoice.issue_date) : 'Draft';
+  const formattedDueDate = invoice.due_date ? formatDateDisplay(invoice.due_date) : 'On Receipt';
+
   return (
     <Document title={`Invoice-${invoice.invoice_number}`} author={profile.business_name || 'Clario'}>
       <Page size="A4" style={styles.page}>
@@ -258,27 +290,25 @@ export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocum
         {/* Header Block */}
         <View style={styles.headerContainer}>
           <View style={styles.businessDetails}>
-            <Text style={styles.businessName}>{profile.business_name || 'Clario Freelancer'}</Text>
+            <Text style={styles.businessName}>{profile.business_name || 'Studio'}</Text>
             {profile.business_address ? (
               <Text style={styles.businessAddress}>{profile.business_address}</Text>
             ) : null}
           </View>
 
           <View style={styles.invoiceMeta}>
-            <Text style={styles.invoiceTitle}>Invoice</Text>
-            <Text style={styles.invoiceNumber}>#{invoice.invoice_number}</Text>
-            <Text style={styles.timelineText}>Issued: {invoice.issue_date || 'Draft'}</Text>
-            <Text style={styles.timelineText}>Due: {invoice.due_date || 'On Receipt'}</Text>
+            <Text style={styles.invoiceTitle}>INVOICE</Text>
+            <Text style={styles.invoiceNumber}>Invoice Number: {invoice.invoice_number}</Text>
           </View>
         </View>
 
-        {/* Billing Information */}
+        {/* Metadata Section: Billed To (Left) & Dates (Right) */}
         <View style={styles.billingContainer}>
           <View style={styles.billingBlock}>
-            <Text style={styles.sectionTitle}>Billed To</Text>
+            <Text style={styles.billedToLabel}>Billed To:</Text>
             <Text style={styles.clientName}>{client.name}</Text>
             {client.company ? (
-              <Text style={styles.clientText}>{client.company}</Text>
+              <Text style={styles.clientCompany}>{client.company}</Text>
             ) : null}
             {client.email ? (
               <Text style={styles.clientText}>{client.email}</Text>
@@ -288,24 +318,31 @@ export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocum
             ) : null}
           </View>
 
-          <View style={styles.billingBlock}>
-            {/* Monospace alignment anchor or secondary detail placeholder */}
+          <View style={styles.datesBlock}>
+            <Text style={styles.dateRow}>
+              <Text style={styles.dateLabel}>Issue Date: </Text>
+              <Text style={styles.dateValue}>{formattedIssueDate}</Text>
+            </Text>
+            <Text style={styles.dateRow}>
+              <Text style={styles.dateLabel}>Due Date: </Text>
+              <Text style={styles.dateValue}>{formattedDueDate}</Text>
+            </Text>
           </View>
         </View>
 
         {/* Table Header - repeated on new pages */}
         <View style={styles.tableHeader} fixed>
           <View style={styles.colDesc}>
-            <Text style={styles.headerText}>Description</Text>
+            <Text style={styles.headerText}>Item Description</Text>
           </View>
           <View style={styles.colQty}>
-            <Text style={styles.headerText}>Qty</Text>
+            <Text style={styles.headerText}>Quantity</Text>
           </View>
           <View style={styles.colPrice}>
-            <Text style={styles.headerText}>Unit Price</Text>
+            <Text style={[styles.headerText, { textAlign: 'right' }]}>Unit Price</Text>
           </View>
           <View style={styles.colTotal}>
-            <Text style={styles.headerText}>Total</Text>
+            <Text style={[styles.headerText, { textAlign: 'right' }]}>Total</Text>
           </View>
         </View>
 
@@ -314,18 +351,18 @@ export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocum
           {invoice.lineItems && invoice.lineItems.map((item) => (
             <View key={item.id} style={styles.tableRow} wrap={false}>
               <View style={styles.colDesc}>
-                <Text style={styles.cellText}>{item.description}</Text>
+                <Text style={styles.cellDescText}>{item.description}</Text>
               </View>
               <View style={styles.colQty}>
-                <Text style={[styles.cellText, { textAlign: 'center' }]}>{item.quantity}</Text>
+                <Text style={styles.cellTextBold}>{item.quantity}</Text>
               </View>
               <View style={styles.colPrice}>
-                <Text style={styles.cellText}>
+                <Text style={[styles.cellTextBold, { textAlign: 'right' }]}>
                   {formatMoney({ amountMinor: item.unit_price_minor, currency: invoice.currency })}
                 </Text>
               </View>
               <View style={styles.colTotal}>
-                <Text style={[styles.cellText, { textAlign: 'right', fontWeight: 700 }]}>
+                <Text style={[styles.cellTextBold, { textAlign: 'right' }]}>
                   {formatMoney({ amountMinor: item.line_total_minor, currency: invoice.currency })}
                 </Text>
               </View>
@@ -333,38 +370,33 @@ export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocum
           ))}
         </View>
 
-        {/* Summary Details */}
+        {/* Totals Summary Block */}
         <View style={styles.summaryContainer} wrap={false}>
-          {/* Notes Card */}
-          <View style={styles.notesBlock}>
-            <Text style={styles.sectionTitle}>Terms & Public Notes</Text>
-            <Text style={styles.notesText}>{invoice.notes || 'Payment terms apply.'}</Text>
-          </View>
-
-          {/* Totals Calculation */}
           <View style={styles.totalsBlock}>
-            <View style={styles.totalsRow}>
-              <Text style={styles.totalsLabel}>Subtotal</Text>
-              <Text style={styles.totalsValue}>
+            <View style={styles.totalsRowPrimary}>
+              <Text style={styles.totalAmountLabel}>Total Amount</Text>
+              <Text style={styles.totalAmountValue}>
                 {formatMoney({ amountMinor: invoice.total_minor, currency: invoice.currency })}
               </Text>
             </View>
 
             {invoice.amountPaidMinor > 0 && (
               <View style={styles.totalsRow}>
-                <Text style={styles.totalsLabel}>Paid to Date</Text>
-                <Text style={styles.totalsValue}>
+                <Text style={styles.totalsLabelSecondary}>Paid to Date</Text>
+                <Text style={styles.totalsValueSecondary}>
                   {formatMoney({ amountMinor: invoice.amountPaidMinor, currency: invoice.currency })}
                 </Text>
               </View>
             )}
 
-            <View style={styles.totalsRowFinal}>
-              <Text style={styles.totalsLabel}>Balance Due</Text>
-              <Text style={styles.balanceDueValue}>
-                {formatMoney({ amountMinor: invoice.balanceDueMinor, currency: invoice.currency })}
-              </Text>
-            </View>
+            {invoice.amountPaidMinor > 0 && !isSettled && (
+              <View style={styles.totalsRow}>
+                <Text style={styles.totalsLabelSecondary}>Balance Due</Text>
+                <Text style={styles.totalsValueSecondary}>
+                  {formatMoney({ amountMinor: invoice.balanceDueMinor, currency: invoice.currency })}
+                </Text>
+              </View>
+            )}
 
             {/* PAID badge Stamp */}
             {isSettled && (
@@ -374,6 +406,14 @@ export function InvoicePDFDocument({ invoice, profile, client }: InvoicePDFDocum
             )}
           </View>
         </View>
+
+        {/* Customer Notes (Only rendered when non-empty) */}
+        {invoice.notes && invoice.notes.trim() ? (
+          <View style={styles.notesSection} wrap={false}>
+            <Text style={styles.notesLabel}>Notes:</Text>
+            <Text style={styles.notesText}>{invoice.notes}</Text>
+          </View>
+        ) : null}
 
         {/* Footer Page Numbers */}
         <View style={styles.footerContainer} fixed>

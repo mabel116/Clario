@@ -425,7 +425,7 @@ function ClientsDashboard() {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target cursor-pointer w-full sm:w-auto shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target cursor-pointer w-auto shrink-0"
           >
             <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
             <span>Add New Client</span>
