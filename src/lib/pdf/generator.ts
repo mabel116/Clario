@@ -42,24 +42,30 @@ export async function generateInvoicePDF({ invoice, profile, client, mode = 'dow
       throw new Error('Generated PDF blob is empty');
     }
 
-    // 4. Mobile share check (reserved strictly for explicit share mode)
+    // 4. Mobile share check via Web Share API
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
       typeof navigator !== 'undefined' ? navigator.userAgent : ''
     );
 
-    if (mode === 'share' && isMobile && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+    if (isMobile && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
       const file = new File([blob], filename, { type: 'application/pdf' });
       if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `Invoice ${invoice.invoice_number}`,
-          text: `Invoice ${invoice.invoice_number} from ${profile.business_name || 'Clario'}`
-        });
-        return; // Shared successfully
+        try {
+          await navigator.share({
+            files: [file],
+            title: `Invoice ${invoice.invoice_number}`,
+            text: `Invoice ${invoice.invoice_number} from ${profile?.business_name || 'Clario'}`
+          });
+          return; // Successfully presented native mobile share sheet
+        } catch (err: unknown) {
+          // If user dismissed/canceled the share sheet (AbortError), exit cleanly without failing
+          if (err instanceof Error && err.name === 'AbortError') return;
+          // Otherwise fall through to anchor download fallback
+        }
       }
     }
 
-    // 5. Direct programmatic anchor download
+    // 5. Direct programmatic anchor download with deferred cleanup
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -67,7 +73,9 @@ export async function generateInvoicePDF({ invoice, profile, client, mode = 'dow
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 10000);
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       console.log('Share action was cancelled by the user.');

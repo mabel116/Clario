@@ -493,6 +493,8 @@ function ClientsDashboard() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
+                  sideOffset={6}
+                  collisionPadding={16}
                   className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none"
                 >
                   {typeOptions.map((opt) => {
@@ -531,6 +533,8 @@ function ClientsDashboard() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
+                  sideOffset={6}
+                  collisionPadding={16}
                   className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none"
                 >
                   {statusOptions.map((opt) => {

@@ -680,7 +680,7 @@ function InvoicesListContent() {
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
                   {statusOptions.map((opt) => {
                     const isActive = statusFilter === opt.id;
                     return (
@@ -716,7 +716,7 @@ function InvoicesListContent() {
                     </span>
                     <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
+                  <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
                     {currencyOptions.map((opt) => {
                       const isActive = currencyFilter === opt.id;
                       return (
@@ -752,7 +752,7 @@ function InvoicesListContent() {
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
                   {issueDateOptions.map((opt) => {
                     const isActive = issueDateFilter === opt.id;
                     return (
@@ -787,7 +787,7 @@ function InvoicesListContent() {
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 min-w-[160px] max-h-[260px] overflow-y-auto overscroll-contain z-30 shadow-none">
                   {dueDateOptions.map((opt) => {
                     const isActive = dueDateFilter === opt.id;
                     return (

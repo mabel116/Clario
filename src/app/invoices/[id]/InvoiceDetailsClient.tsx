@@ -541,6 +541,18 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
             <div className="sm:hidden w-full mt-3">
               {invoice.status === 'sent' && balanceDueMinor > 0n ? (
                 <div className="flex items-center gap-2 w-full relative">
+                  {/* Secondary CTA: Download PDF */}
+                  <button
+                    type="button"
+                    onClick={handleDownloadPDF}
+                    disabled={isGeneratingPDF}
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{isGeneratingPDF ? 'Downloading...' : 'Download PDF'}</span>
+                  </button>
+
+                  {/* Primary CTA: Record Payment */}
                   <button
                     type="button"
                     onClick={() => setShowRecordPayment(true)}
@@ -548,20 +560,13 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                   >
                     Record Payment
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadPDF}
-                    disabled={isGeneratingPDF}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" strokeWidth={1.75} />
-                    <span>Download PDF</span>
-                  </button>
+
+                  {/* More Actions ⋯ */}
                   <div className="relative" ref={mobileMoreRef}>
                     <button
                       type="button"
                       onClick={() => setMobileMoreOpen((prev) => !prev)}
-                      className="h-10 w-10 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] inline-flex items-center justify-center text-gray-700 dark:text-zinc-200 shrink-0 transition-all outline-none focus:outline-none cursor-pointer"
+                      className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 transition-all outline-none focus:outline-none cursor-pointer"
                       aria-label="More actions"
                     >
                       <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
@@ -603,15 +608,15 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     disabled={isGeneratingPDF}
                     className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Download className="h-4 w-4" strokeWidth={1.75} />
-                    <span>Download PDF</span>
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{isGeneratingPDF ? 'Downloading...' : 'Download PDF'}</span>
                   </button>
                   <Link
                     href={editHref}
                     prefetch={false}
                     className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-all outline-none focus:outline-none cursor-pointer"
                   >
-                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span>Edit Invoice</span>
                   </Link>
                   <div className="relative" ref={mobileMoreRef}>
@@ -645,6 +650,17 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 </div>
               ) : invoice.status === 'draft' ? (
                 <div className="flex items-center gap-2 w-full relative">
+                  {/* Secondary CTA: Edit Invoice */}
+                  <Link
+                    href={editHref}
+                    prefetch={false}
+                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-all outline-none focus:outline-none cursor-pointer"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Edit Invoice</span>
+                  </Link>
+
+                  {/* Primary CTA: Mark as Sent */}
                   <button
                     type="button"
                     onClick={handleOpenMarkSent}
@@ -653,14 +669,8 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                     <Send className="h-4 w-4" strokeWidth={2} />
                     <span>Mark as Sent</span>
                   </button>
-                  <Link
-                    href={editHref}
-                    prefetch={false}
-                    className="flex-1 basis-0 h-10 px-3 rounded-xl bg-white dark:bg-[#18181b] border border-[#F3F4F6] dark:border-[#27272a] shadow-[0_0_2px_0_rgba(10,13,18,0.05)] dark:shadow-none hover:bg-gray-50/80 dark:hover:bg-[#222226] text-[13px] font-medium text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5 whitespace-nowrap no-underline transition-all outline-none focus:outline-none cursor-pointer"
-                  >
-                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                    <span>Edit Invoice</span>
-                  </Link>
+
+                  {/* More Actions ⋯ */}
                   <div className="relative" ref={mobileMoreRef}>
                     <button
                       type="button"
