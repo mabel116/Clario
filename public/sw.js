@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clario-cache-vVhUAf-5Pu07J5SvspkSP9';
+const CACHE_NAME = 'clario-cache-vm2ChQlwPme_2DCbLq_Oiy';
 const CORE_ROUTES = [
   '/',
   '/clients',
@@ -33,8 +33,6 @@ const PRECACHE_URLS = [
   '/@powersync/wa-sqlite-async-CM6BmfRh.js',
   '/@powersync/websockets-Q8W_lerF.js',
   '/@powersync/worker.js',
-  '/_next/static/VhUAf-5Pu07J5SvspkSP9/_buildManifest.js',
-  '/_next/static/VhUAf-5Pu07J5SvspkSP9/_ssgManifest.js',
   '/_next/static/chunks/11390db7.c696782f2ce29acd.js',
   '/_next/static/chunks/1255-57ed0c74e155ba3a.js',
   '/_next/static/chunks/1482.df8b7bca3f9d15b2.js',
@@ -86,7 +84,7 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/app/_not-found/page-ad3286dfbfedeef8.js',
   '/_next/static/chunks/app/auth/callback/route-82bf037f729ee386.js',
   '/_next/static/chunks/app/error-86c35a80c1e0d0d2.js',
-  '/_next/static/chunks/app/layout-22fd0092c9e1b043.js',
+  '/_next/static/chunks/app/layout-60ab9a7115dd1c97.js',
   '/_next/static/chunks/app/reset-password/page-5143b2407c723ca4.js',
   '/_next/static/chunks/app/sign-in/page-2dbd792599da1ac9.js',
   '/_next/static/chunks/app/sign-up/page-97238e0b4c9e4536.js',
@@ -102,6 +100,8 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/polyfills-42372ed130431b0a.js',
   '/_next/static/chunks/webpack-f08875fd38c7bdcb.js',
   '/_next/static/css/d1898fc26d88ad57.css',
+  '/_next/static/m2ChQlwPme_2DCbLq_Oiy/_buildManifest.js',
+  '/_next/static/m2ChQlwPme_2DCbLq_Oiy/_ssgManifest.js',
   '/_next/static/media/mc-wa-sqlite-async.e27ab1ed.wasm',
   '/_next/static/media/mc-wa-sqlite.194e2ec3.wasm',
   '/_next/static/media/wa-sqlite-async.b5c71aa6.wasm',

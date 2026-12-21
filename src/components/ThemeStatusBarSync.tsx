@@ -6,23 +6,20 @@ import { useTheme } from 'next-themes';
 function applyStatusBarColor(color: string) {
   document.documentElement.style.backgroundColor = color;
 
-  const existingTags = document.querySelectorAll('meta[name="theme-color"]');
-  if (existingTags.length === 0) {
-    const meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    meta.setAttribute('content', color);
-    document.head.appendChild(meta);
-    return;
+  let clarioMeta = document.querySelector('meta[name="theme-color"][data-clario-theme="true"]');
+  if (!clarioMeta) {
+    clarioMeta = document.createElement('meta');
+    clarioMeta.setAttribute('name', 'theme-color');
+    clarioMeta.setAttribute('data-clario-theme', 'true');
+    document.head.appendChild(clarioMeta);
   }
+  clarioMeta.setAttribute('content', color);
 
-  // Keep a single authoritative meta[name="theme-color"] tag without media query
-  // so iOS Safari / standalone PWA never falls back to a stale opposite-scheme tag.
-  const primary = existingTags[0];
-  primary.removeAttribute('media');
-  primary.setAttribute('content', color);
-
-  for (let i = 1; i < existingTags.length; i += 1) {
-    existingTags[i].parentNode?.removeChild(existingTags[i]);
+  const allMetas = document.querySelectorAll('meta[name="theme-color"]');
+  for (let i = 0; i < allMetas.length; i += 1) {
+    if (allMetas[i] !== clarioMeta) {
+      allMetas[i].setAttribute('content', color);
+    }
   }
 }
 

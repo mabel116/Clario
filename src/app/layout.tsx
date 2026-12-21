@@ -19,10 +19,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
-  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -51,19 +47,14 @@ export default function RootLayout({
                     document.documentElement.classList.remove('dark');
                   }
                   document.documentElement.style.backgroundColor = color;
-                  var metas = document.querySelectorAll('meta[name="theme-color"]');
-                  if (metas.length === 0) {
-                    var meta = document.createElement('meta');
+                  var meta = document.querySelector('meta[name="theme-color"][data-clario-theme="true"]');
+                  if (!meta) {
+                    meta = document.createElement('meta');
                     meta.setAttribute('name', 'theme-color');
-                    meta.setAttribute('content', color);
+                    meta.setAttribute('data-clario-theme', 'true');
                     document.head.appendChild(meta);
-                  } else {
-                    metas[0].removeAttribute('media');
-                    metas[0].setAttribute('content', color);
-                    for (var i = 1; i < metas.length; i++) {
-                      if (metas[i].parentNode) metas[i].parentNode.removeChild(metas[i]);
-                    }
                   }
+                  meta.setAttribute('content', color);
                 } catch (e) {}
               })();
             `,
