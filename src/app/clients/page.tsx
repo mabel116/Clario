@@ -1870,7 +1870,7 @@ function DeleteClientModal({
       <div
         onClick={(e) => e.stopPropagation()}
         style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' } : undefined}
-        className="w-full sm:max-w-[460px] h-[85dvh] sm:h-auto sm:max-h-[90dvh] rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
+        className="w-full sm:max-w-[420px] h-[85dvh] sm:h-auto sm:max-h-[90dvh] rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
       >
         {/* Mobile Drag Handle */}
         <div
@@ -1913,40 +1913,35 @@ function DeleteClientModal({
             setDragOffsetY(0);
             dragStartY.current = null;
           }}
-          className="px-5 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-gray-100 dark:border-[#27272a] shrink-0"
+          className="px-6 py-4 border-b border-gray-100 dark:border-[#27272a] flex items-center justify-between gap-4 shrink-0"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-[17px] leading-[22px] font-semibold text-gray-900 dark:text-white">
-                Delete Client
-              </h3>
-              <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-0.5">
-                Soft-delete this profile.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#222226] text-gray-800 dark:text-zinc-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              <X className="h-4 w-4 text-gray-800 dark:text-zinc-200" strokeWidth={2.25} />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5 space-y-3">
-          <p className="text-[13px] text-gray-600 dark:text-zinc-300 leading-relaxed">
-            Are you sure you want to delete <strong className="text-gray-900 dark:text-white">{client.name}</strong>?
-            All past invoices, recorded payments, and ledger events will remain intact in your financial reports.
-          </p>
-        </div>
-
-        <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+          <h3 className="text-[18px] leading-[24px] font-semibold text-gray-900 dark:text-white">
+            Delete Client
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="h-11 sm:h-10 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#222226] text-gray-800 dark:text-zinc-200 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+          >
+            <X className="h-4 w-4 text-gray-800 dark:text-zinc-200" strokeWidth={2.25} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-2.5">
+          <p className="text-[14px] leading-[22px] text-gray-600 dark:text-zinc-300 text-pretty">
+            <span className="font-semibold text-gray-900 dark:text-white">{client.name}</span> will be removed from your active client list.
+          </p>
+          <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400 text-pretty">
+            Past invoices and payment history remain available in Invoices, Payments, and your reports.
+          </p>
+        </div>
+
+        <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-gray-50/60 dark:bg-[#121215] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
           >
             Cancel
           </button>
@@ -1954,7 +1949,7 @@ function DeleteClientModal({
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="h-11 sm:h-10 w-full sm:w-auto px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
+            className="h-9 w-full sm:w-auto px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
           >
             {isDeleting ? 'Deleting...' : 'Delete Client'}
           </button>

@@ -17,7 +17,9 @@ export const PaymentRepo = {
       `SELECT 
          p.id, p.user_id, p.invoice_id, p.client_id, p.amount_minor, p.currency, p.method, p.note, p.occurred_at, p.reverses_id, p.created_at,
          i.invoice_number,
-         c.name as client_name
+         c.name as client_name,
+         c.email as client_email,
+         c.company as client_company
        FROM payment_events p
        LEFT JOIN invoices i ON i.id = p.invoice_id
        LEFT JOIN clients c ON c.id = p.client_id
@@ -27,7 +29,9 @@ export const PaymentRepo = {
         return rows.map((r: any) => ({
           ...r,
           invoice_number: r.invoice_number || 'INV-UNKNOWN',
-          client_name: r.client_name || 'Unknown Client'
+          client_name: r.client_name || 'Unknown Client',
+          client_email: r.client_email ?? null,
+          client_company: r.client_company ?? null
         }));
       }
     );

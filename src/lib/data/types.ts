@@ -102,6 +102,8 @@ export interface NewPayment {
 export interface PaymentWithContext extends PaymentEventRow {
   invoice_number: string;
   client_name: string;
+  client_email?: string | null;
+  client_company?: string | null;
 }
 
 export interface CurrencyTotal {

@@ -39,8 +39,8 @@ const primaryNavItems: Array<{
 }> = [
   { name: 'Dashboard', href: '/', id: 'dashboard', icon: Home },
   { name: 'Invoices', href: '/invoices', id: 'invoices', icon: FileText },
-  { name: 'Payments', href: '/payments', id: 'payments', icon: CreditCard },
   { name: 'Clients', href: '/clients', id: 'clients', icon: Users },
+  { name: 'Payments', href: '/payments', id: 'payments', icon: CreditCard },
 ];
 
 const allMobileNavItems = [

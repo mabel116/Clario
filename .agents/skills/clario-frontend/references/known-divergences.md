@@ -57,4 +57,6 @@ The original design placeholder data contained inconsistencies (an invoice heade
 
 ## 6. Resolved
 
-None yet. Format: `- 2026-MM-DD - #<n> <topic>: <decision> (decided by the owner)`.
+- 2026-12-21 - #1 Payment reversal button hierarchy: `Reverse Payment` stays calm neutral secondary outline at rest with a subtle rose hover state in the drawer, while the irreversible `Confirm Reversal` button inside the confirmation modal uses crimson (`bg-rose-600 hover:bg-rose-700 text-white`), matching `InvoiceDetailsClient.tsx` (decided by the owner).
+- 2026-12-21 - #9 `/payments` table Amount alignment & header sorting: `Amount` column is left-aligned (`tabular-nums`) and `/payments` table headers omit sort controls to match `/invoices` and `/clients` (decided by the owner).
+- 2026-12-21 - Monochrome drawer & table entity links: `/payments` rows and the Payment Details drawer `Client` link use calm monochrome tonal hover (`hover:bg-gray-100 dark:hover:bg-[#222226]`) with no blue hover, underline, or trailing icon; the drawer's `Invoice` `View` link remains blue underlined (decided by the owner).
