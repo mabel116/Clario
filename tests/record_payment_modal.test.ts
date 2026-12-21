@@ -2,8 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   deriveEffectiveInvoiceId,
   formatFullBalance,
-  resolvePaymentModalState
+  resolvePaymentModalState,
+  computePaymentPreview,
+  resolveGlobalSelectedInvoiceId,
+  filterEligibleInvoices
 } from '../src/components/RecordPaymentModal';
+import { parseMoneyInput } from '../src/lib/money';
 
 describe('RecordPaymentModal Hardening Invariants', () => {
   describe('A. Synchronous Active Invoice Derivation', () => {
@@ -146,6 +150,192 @@ describe('RecordPaymentModal Hardening Invariants', () => {
 
     it('safely falls back to exponent 2 for unrecognized currencies', () => {
       expect(formatFullBalance(12345, 'XYZ')).toBe('123.45');
+    });
+  });
+
+  describe('D. Live Balance Preview Math (computePaymentPreview)', () => {
+    it('computes remaining balance accurately for a partial payment', () => {
+      const result = computePaymentPreview({
+        previousBalanceMinor: 10000,
+        paymentAmountMinor: 3550
+      });
+      expect(result).toEqual({
+        previousBalanceMinor: 10000,
+        paymentMinor: 3550,
+        newBalanceDueMinor: 6450,
+        isOverpayment: false
+      });
+    });
+
+    it('computes exact zero balance for a full payoff', () => {
+      const result = computePaymentPreview({
+        previousBalanceMinor: 125050,
+        paymentAmountMinor: 125050
+      });
+      expect(result).toEqual({
+        previousBalanceMinor: 125050,
+        paymentMinor: 125050,
+        newBalanceDueMinor: 0,
+        isOverpayment: false
+      });
+    });
+
+    it('preserves negative balance without clamping to zero on overpayment', () => {
+      const result = computePaymentPreview({
+        previousBalanceMinor: 10000,
+        paymentAmountMinor: 15000
+      });
+      expect(result).toEqual({
+        previousBalanceMinor: 10000,
+        paymentMinor: 15000,
+        newBalanceDueMinor: -5000,
+        isOverpayment: true
+      });
+    });
+
+    it('handles empty, zero, negative, or non-finite payment inputs safely', () => {
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 7500,
+          paymentAmountMinor: 0
+        })
+      ).toEqual({
+        previousBalanceMinor: 7500,
+        paymentMinor: 0,
+        newBalanceDueMinor: 7500,
+        isOverpayment: false
+      });
+
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 7500,
+          paymentAmountMinor: -200
+        })
+      ).toEqual({
+        previousBalanceMinor: 7500,
+        paymentMinor: 0,
+        newBalanceDueMinor: 7500,
+        isOverpayment: false
+      });
+
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 7500,
+          paymentAmountMinor: Number.NaN
+        })
+      ).toEqual({
+        previousBalanceMinor: 7500,
+        paymentMinor: 0,
+        newBalanceDueMinor: 7500,
+        isOverpayment: false
+      });
+    });
+
+    it('computes exact integer previews for zero-exponent currencies (JPY, KRW)', () => {
+      const jpyPartial = parseMoneyInput('5000', 'JPY');
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 15000,
+          paymentAmountMinor: jpyPartial.amountMinor
+        })
+      ).toEqual({
+        previousBalanceMinor: 15000,
+        paymentMinor: 5000,
+        newBalanceDueMinor: 10000,
+        isOverpayment: false
+      });
+
+      const jpyOver = parseMoneyInput('20000', 'JPY');
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 15000,
+          paymentAmountMinor: jpyOver.amountMinor
+        })
+      ).toEqual({
+        previousBalanceMinor: 15000,
+        paymentMinor: 20000,
+        newBalanceDueMinor: -5000,
+        isOverpayment: true
+      });
+
+      const krwFull = parseMoneyInput('50000', 'KRW');
+      expect(
+        computePaymentPreview({
+          previousBalanceMinor: 50000,
+          paymentAmountMinor: krwFull.amountMinor
+        })
+      ).toEqual({
+        previousBalanceMinor: 50000,
+        paymentMinor: 50000,
+        newBalanceDueMinor: 0,
+        isOverpayment: false
+      });
+    });
+  });
+
+  describe('E. Global Mode Invoice Selection (resolveGlobalSelectedInvoiceId)', () => {
+    it('starts unselected even when eligible unpaid invoices exist', () => {
+      const result = resolveGlobalSelectedInvoiceId({
+        currentId: '',
+        eligibleInvoiceIds: ['inv-1', 'inv-2']
+      });
+      expect(result).toBe('');
+    });
+
+    it('retains explicit user selection while present in eligibleInvoiceIds', () => {
+      const result = resolveGlobalSelectedInvoiceId({
+        currentId: 'inv-2',
+        eligibleInvoiceIds: ['inv-1', 'inv-2', 'inv-3']
+      });
+      expect(result).toBe('inv-2');
+    });
+
+    it('clears back to empty string if the selected invoice disappears or settles', () => {
+      expect(
+        resolveGlobalSelectedInvoiceId({
+          currentId: 'inv-2',
+          eligibleInvoiceIds: ['inv-1', 'inv-3']
+        })
+      ).toBe('');
+
+      expect(
+        resolveGlobalSelectedInvoiceId({
+          currentId: 'inv-2',
+          eligibleInvoiceIds: []
+        })
+      ).toBe('');
+    });
+  });
+
+  describe('F. Global Invoice Picker Filtering (filterEligibleInvoices)', () => {
+    const sampleInvoices = [
+      { id: 'inv-1', invoice_number: 'INV-0041', client_name: 'Acme Studio' },
+      { id: 'inv-2', invoice_number: 'INV-0042', client_name: 'Maya Lin' },
+      { id: 'inv-3', invoice_number: 'INV-0105', client_name: 'Northstar Labs' },
+      { id: 'inv-4', invoice_number: 'INV-0200', client_name: null }
+    ];
+
+    it('returns all eligible invoices when query is empty or whitespace-only', () => {
+      expect(filterEligibleInvoices(sampleInvoices, '')).toEqual(sampleInvoices);
+      expect(filterEligibleInvoices(sampleInvoices, '    ')).toEqual(sampleInvoices);
+    });
+
+    it('matches case-insensitively on invoice_number', () => {
+      expect(filterEligibleInvoices(sampleInvoices, 'inv-0042')).toEqual([sampleInvoices[1]]);
+      expect(filterEligibleInvoices(sampleInvoices, '004')).toEqual([
+        sampleInvoices[0],
+        sampleInvoices[1]
+      ]);
+    });
+
+    it('matches case-insensitively on client_name', () => {
+      expect(filterEligibleInvoices(sampleInvoices, '  MAYA  ')).toEqual([sampleInvoices[1]]);
+      expect(filterEligibleInvoices(sampleInvoices, 'studio')).toEqual([sampleInvoices[0]]);
+    });
+
+    it('returns an empty array when nothing matches', () => {
+      expect(filterEligibleInvoices(sampleInvoices, 'nonexistent-client')).toEqual([]);
+      expect(filterEligibleInvoices(sampleInvoices, 'INV-9999')).toEqual([]);
     });
   });
 });

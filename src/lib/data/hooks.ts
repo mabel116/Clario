@@ -223,8 +223,8 @@ export function useDashboard(periodDays = 30, defaultCurrency = 'USD'): {
   };
 }
 
-export function useInvoices(): { data: InvoiceSummary[] | undefined; isLoading: boolean } {
-  const query = useMemo(() => InvoiceRepo.listAll(), []);
+export function useInvoices(enabled: boolean = true): { data: InvoiceSummary[] | undefined; isLoading: boolean } {
+  const query = useMemo(() => (enabled ? InvoiceRepo.listAll() : null), [enabled]);
   return useLiveQuery(query, 'useInvoices (listAll)');
 }
 

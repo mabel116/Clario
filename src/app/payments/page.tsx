@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
 } from '../../components/ui/dropdown-menu';
 import { useToast } from '../../components/Toast';
+import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { useModalScrollLock } from '../../lib/modal-lock';
 import { cn } from '../../lib/utils';
 import {
@@ -660,7 +661,6 @@ function PaymentDetailsDrawer({
 function PaymentsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { showToast } = useToast();
 
   const { data: payments } = useAllPayments();
   const { data: profile } = useProfile();
@@ -717,10 +717,11 @@ function PaymentsContent() {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
 
-  // Drawer & Reversal modal state
+  // Drawer, Record Payment & Reversal modal state
   const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
   const [isDrawerClosing, setIsDrawerClosing] = useState(false);
   const [reversalTarget, setReversalTarget] = useState<PaymentWithContext | null>(null);
+  const [showRecordModal, setShowRecordModal] = useState(false);
   const drawerCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
 
@@ -925,10 +926,7 @@ function PaymentsContent() {
   }, [isDrawerClosing]);
 
   const handleRecordPaymentClick = () => {
-    showToast(
-      'Global payment recording is coming in the next step — open any invoice or client to record a payment now.',
-      'info'
-    );
+    setShowRecordModal(true);
   };
 
   const selectedPayment = selectedPaymentId ? paymentById.get(selectedPaymentId) || null : null;
@@ -1711,7 +1709,7 @@ function PaymentsContent() {
         payment={selectedPayment}
         isOpen={Boolean(selectedPaymentId)}
         isClosing={isDrawerClosing}
-        hasActiveModal={Boolean(reversalTarget)}
+        hasActiveModal={Boolean(reversalTarget || showRecordModal)}
         reversedIds={reversedPaymentIds}
         reversalByOriginalId={reversalByOriginalId}
         paymentById={paymentById}
@@ -1719,6 +1717,11 @@ function PaymentsContent() {
         onSelectPayment={handleOpenDrawer}
         onRequestReverse={(p) => setReversalTarget(p)}
       />
+
+      {/* Portaled Global 2-Step Record Payment Modal */}
+      {showRecordModal && (
+        <RecordPaymentModal onClose={() => setShowRecordModal(false)} />
+      )}
 
       {/* Portaled Append-Only Reverse Payment Modal */}
       {reversalTarget && (
