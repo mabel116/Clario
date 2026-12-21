@@ -554,7 +554,7 @@ function PaymentDetailsDrawer({
                   <Link
                     href={`/clients?id=${payment.client_id}`}
                     prefetch={false}
-                    className="font-medium text-gray-900 dark:text-white hover:text-gray-500 dark:hover:text-zinc-400 transition-colors no-underline cursor-pointer"
+                    className="font-medium text-gray-700 dark:text-zinc-300 hover:text-gray-950 dark:hover:text-white transition-colors no-underline cursor-pointer"
                   >
                     {payment.client_name || 'Unknown Client'}
                   </Link>

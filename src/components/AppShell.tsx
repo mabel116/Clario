@@ -490,12 +490,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               prefetch={false}
-              className="flex items-center gap-2.5 tap-target group"
+              className="flex items-center gap-2.5 tap-target hover:opacity-85 transition-opacity"
             >
               <div className="h-8 w-8 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-base text-white">
                 C
               </div>
-              <span className="font-extrabold tracking-tight text-gray-900 dark:text-white text-lg group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              <span className="font-extrabold tracking-tight text-gray-900 dark:text-white text-lg">
                 Clario
               </span>
             </Link>
@@ -643,7 +643,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href="/"
                   prefetch={false}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 tap-target"
+                  className="flex items-center gap-2.5 tap-target hover:opacity-85 transition-opacity"
                 >
                   <div className="h-8 w-8 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-base text-white">
                     C

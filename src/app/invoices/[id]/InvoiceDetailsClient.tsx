@@ -762,7 +762,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
               <Link
                 href={`/clients/${invoice.client_id}`}
                 prefetch={false}
-                className="text-[14px] font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors no-underline block mb-1"
+                className="text-[14px] font-semibold text-gray-700 dark:text-zinc-300 hover:text-gray-950 dark:hover:text-white transition-colors no-underline cursor-pointer block mb-1"
               >
                 {invoice.client_name || client?.name || 'Client'}
               </Link>

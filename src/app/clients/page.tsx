@@ -1426,7 +1426,7 @@ function ClientDetailsDrawer({
                     {client.phone ? (
                       <a
                         href={`tel:${client.phone}`}
-                        className="font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors no-underline"
+                        className="font-semibold text-gray-700 dark:text-zinc-300 hover:text-gray-950 dark:hover:text-white transition-colors no-underline cursor-pointer"
                       >
                         {client.phone}
                       </a>
@@ -1709,7 +1709,7 @@ function ClientDetailsDrawer({
                                   href={link.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1.5 no-underline truncate"
+                                  className="font-medium text-gray-700 dark:text-zinc-300 hover:text-gray-950 dark:hover:text-white transition-colors flex items-center gap-1.5 no-underline truncate cursor-pointer"
                                 >
                                   <span>{link.label}</span>
                                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-gray-400" />
