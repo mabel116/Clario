@@ -3,27 +3,25 @@
 import React, { Suspense, useMemo, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '../../components/ProtectedRoute';
-import { AppShell } from '../../components/AppShell';
-import { useInvoices, useClients, useProfile } from '../../lib/data/hooks';
-import { InvoiceRepo } from '../../lib/data/invoice';
-import { ClientRepo } from '../../lib/data/client';
-import { ProfileRepo } from '../../lib/data/profile';
-import { useDataReady } from '../../lib/data/readiness';
-import { Money } from '../../components/ui/money';
-import { RecordPaymentModal } from '../../components/RecordPaymentModal';
-import { useToast } from '../../components/Toast';
-import { useModalScrollLock } from '../../lib/modal-lock';
-import { DatePickerPopover } from '../../components/ui/DatePickerPopover';
-import { resolveInvoicesListNavigation } from '../../lib/navigation';
+import { useInvoices, useClients, useProfile } from '../../../lib/data/hooks';
+import { InvoiceRepo } from '../../../lib/data/invoice';
+import { ClientRepo } from '../../../lib/data/client';
+import { ProfileRepo } from '../../../lib/data/profile';
+import { useDataReady } from '../../../lib/data/readiness';
+import { Money } from '../../../components/ui/money';
+import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
+import { useToast } from '../../../components/Toast';
+import { useModalScrollLock } from '../../../lib/modal-lock';
+import { DatePickerPopover } from '../../../components/ui/DatePickerPopover';
+import { resolveInvoicesListNavigation } from '../../../lib/navigation';
 import {
   buildListScrollKey,
   captureMainScroll,
   peekListScroll,
   clearListScroll,
-} from '../../lib/scroll-restoration';
-import { cn } from '../../lib/utils';
-import { LiveQuery, InvoiceSummary } from '../../lib/data/types';
+} from '../../../lib/scroll-restoration';
+import { cn } from '../../../lib/utils';
+import { LiveQuery, InvoiceSummary } from '../../../lib/data/types';
 import {
   ArrowLeft,
   Search,
@@ -47,7 +45,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '../../components/ui/dropdown-menu';
+} from '../../../components/ui/dropdown-menu';
 
 type InvoiceVisualBadge =
   | 'draft'
@@ -571,7 +569,7 @@ function InvoicesListContent() {
         throw new Error('Required records for PDF generation could not be retrieved.');
       }
 
-      const { generateInvoicePDF } = await import('../../lib/pdf/generator');
+      const { generateInvoicePDF } = await import('../../../lib/pdf/generator');
       await generateInvoicePDF({
         invoice: invoiceDetail,
         client: clientDetail,
@@ -1172,6 +1170,7 @@ function InvoicesListContent() {
                                 <Link
                                   href={`/invoices/${inv.id}?from=${encodeURIComponent(currentPathWithQuery)}`}
                                   prefetch={false}
+                                  onClick={handleSaveListScroll}
                                   className="flex items-center gap-2.5 whitespace-nowrap py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
                                 >
                                   <Eye className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
@@ -1563,16 +1562,12 @@ function InvoicesListContent() {
 
 export default function InvoicesListPage() {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense
-          fallback={
-            <div className="min-h-[400px] opacity-0" aria-busy="true" />
-          }
-        >
-          <InvoicesListContent />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="min-h-[400px] opacity-0" aria-busy="true" />
+      }
+    >
+      <InvoicesListContent />
+    </Suspense>
   );
 }

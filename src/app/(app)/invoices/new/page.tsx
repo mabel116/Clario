@@ -1,6 +1,4 @@
 import { Suspense } from 'react';
-import { ProtectedRoute } from '../../../components/ProtectedRoute';
-import { AppShell } from '../../../components/AppShell';
 import { CreateInvoiceClient, CreateInvoiceSkeleton } from './CreateInvoiceClient';
 
 export const metadata = {
@@ -10,12 +8,8 @@ export const metadata = {
 
 export default function NewInvoicePage() {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<CreateInvoiceSkeleton />}>
-          <CreateInvoiceClient />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<CreateInvoiceSkeleton />}>
+      <CreateInvoiceClient />
+    </Suspense>
   );
 }

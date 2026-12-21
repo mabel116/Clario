@@ -4,32 +4,30 @@ import React, { Suspense, useState, useMemo, useCallback, useEffect, useRef } fr
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '../../components/ProtectedRoute';
-import { AppShell } from '../../components/AppShell';
-import { useAllPayments, useProfile } from '../../lib/data/hooks';
-import { PaymentRepo } from '../../lib/data/payment';
-import { useDataReady } from '../../lib/data/readiness';
-import { PaymentWithContext } from '../../lib/data/types';
-import { Money } from '../../components/ui/money';
-import { StatusBadge } from '../../components/ui/badge';
-import { formatDateDisplay } from '../../components/ui/DatePickerPopover';
+import { useAllPayments, useProfile } from '../../../lib/data/hooks';
+import { PaymentRepo } from '../../../lib/data/payment';
+import { useDataReady } from '../../../lib/data/readiness';
+import { PaymentWithContext } from '../../../lib/data/types';
+import { Money } from '../../../components/ui/money';
+import { StatusBadge } from '../../../components/ui/badge';
+import { formatDateDisplay } from '../../../components/ui/DatePickerPopover';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from '../../components/ui/dropdown-menu';
-import { useToast } from '../../components/Toast';
-import { RecordPaymentModal } from '../../components/RecordPaymentModal';
-import { useModalScrollLock } from '../../lib/modal-lock';
+} from '../../../components/ui/dropdown-menu';
+import { useToast } from '../../../components/Toast';
+import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
+import { useModalScrollLock } from '../../../lib/modal-lock';
 import {
   buildListScrollKey,
   captureMainScroll,
   peekListScroll,
   clearListScroll,
-} from '../../lib/scroll-restoration';
-import { cn } from '../../lib/utils';
+} from '../../../lib/scroll-restoration';
+import { cn } from '../../../lib/utils';
 import {
   Plus,
   Search,
@@ -617,7 +615,7 @@ function PaymentDetailsDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto min-h-0 overscroll-contain sm:flex-1 px-5 py-5 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:px-6 sm:py-6 sm:pb-12 space-y-6">
+        <div className="overflow-y-auto overflow-x-hidden min-h-0 overscroll-contain overscroll-x-none touch-pan-y sm:flex-1 px-5 py-5 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:px-6 sm:py-6 sm:pb-12 space-y-6">
           {/* Hero Section: Metric Amount + Status Badge on left; Reverse Payment on right */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
@@ -1961,12 +1959,8 @@ function PaymentsContent() {
 
 export default function PaymentsPage() {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={null}>
-          <PaymentsContent />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={null}>
+      <PaymentsContent />
+    </Suspense>
   );
 }

@@ -18,19 +18,19 @@ import {
   Calendar,
   GripVertical,
 } from 'lucide-react';
-import { useClients, useProfile, useClient } from '../../../lib/data/hooks';
-import { useDataReady } from '../../../lib/data/readiness';
-import { ClientRepo } from '../../../lib/data/client';
-import { InvoiceRepo } from '../../../lib/data/invoice';
-import { parseMoneyInput, multiplyMinor } from '../../../lib/money';
-import { Money } from '../../../components/ui/money';
-import { useToast } from '../../../components/Toast';
-import { useModalScrollLock } from '../../../lib/modal-lock';
-import { ClientDetail, InvoiceDetail } from '../../../lib/data/types';
-import { ProfileRow } from '../../../lib/sync/schema';
-import { cn } from '../../../lib/utils';
-import { DatePickerPopover, formatDateDisplay } from '../../../components/ui/DatePickerPopover';
-import { AddClientModal } from '../../../components/clients/AddClientModal';
+import { useClients, useProfile, useClient } from '../../../../lib/data/hooks';
+import { useDataReady } from '../../../../lib/data/readiness';
+import { ClientRepo } from '../../../../lib/data/client';
+import { InvoiceRepo } from '../../../../lib/data/invoice';
+import { parseMoneyInput, multiplyMinor } from '../../../../lib/money';
+import { Money } from '../../../../components/ui/money';
+import { useToast } from '../../../../components/Toast';
+import { useModalScrollLock } from '../../../../lib/modal-lock';
+import { ClientDetail, InvoiceDetail } from '../../../../lib/data/types';
+import { ProfileRow } from '../../../../lib/sync/schema';
+import { cn } from '../../../../lib/utils';
+import { DatePickerPopover, formatDateDisplay } from '../../../../components/ui/DatePickerPopover';
+import { AddClientModal } from '../../../../components/clients/AddClientModal';
 
 interface CurrencyItem {
   code: string;
@@ -599,7 +599,7 @@ export function CreateInvoiceClient() {
 
     setIsDownloadingPdf(true);
     try {
-      const { generateInvoicePDF } = await import('../../../lib/pdf/generator');
+      const { generateInvoicePDF } = await import('../../../../lib/pdf/generator');
 
       const clientDetail: ClientDetail = {
         id: selectedClient.id,

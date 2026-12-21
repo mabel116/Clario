@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { ProtectedRoute } from '../../components/ProtectedRoute';
-import { AppShell } from '../../components/AppShell';
-import { useAuth } from '../../lib/auth/provider';
-import { useProfile } from '../../lib/data/hooks';
-import { ProfileRepo } from '../../lib/data/profile';
-import { useEntityReady } from '../../lib/data/readiness';
-import { useSyncStatus } from '../../lib/sync/hooks';
-import { CURRENCIES } from '../../lib/money';
+import { useAuth } from '../../../lib/auth/provider';
+import { useProfile } from '../../../lib/data/hooks';
+import { ProfileRepo } from '../../../lib/data/profile';
+import { useEntityReady } from '../../../lib/data/readiness';
+import { useSyncStatus } from '../../../lib/sync/hooks';
+import { CURRENCIES } from '../../../lib/money';
 import {
   Check,
   RefreshCw,
@@ -25,13 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function SettingsPage() {
-  return (
-    <ProtectedRoute>
-      <AppShell>
-        <SettingsForm />
-      </AppShell>
-    </ProtectedRoute>
-  );
+  return <SettingsForm />;
 }
 
 const SUPPORTED_CURRENCIES = Object.values(CURRENCIES).map((c) => ({

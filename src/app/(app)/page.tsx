@@ -2,14 +2,12 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { ProtectedRoute } from '../components/ProtectedRoute';
-import { AppShell } from '../components/AppShell';
-import { useAuth } from '../lib/auth/provider';
-import { useDashboard, useClients, useProfile, useAllPayments } from '../lib/data/hooks';
-import { DashboardRepo } from '../lib/data/dashboard';
-import { useDataReady } from '../lib/data/readiness';
-import { useSyncStatus } from '../lib/sync/hooks';
-import { Money } from '../components/ui/money';
+import { useAuth } from '../../lib/auth/provider';
+import { useDashboard, useClients, useProfile, useAllPayments } from '../../lib/data/hooks';
+import { DashboardRepo } from '../../lib/data/dashboard';
+import { useDataReady } from '../../lib/data/readiness';
+import { useSyncStatus } from '../../lib/sync/hooks';
+import { Money } from '../../components/ui/money';
 import {
   CreditCard,
   Banknote,
@@ -28,18 +26,12 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '../components/ui/dropdown-menu';
-import { RecordPaymentModal } from '../components/RecordPaymentModal';
-import { cn } from '../lib/utils';
+} from '../../components/ui/dropdown-menu';
+import { RecordPaymentModal } from '../../components/RecordPaymentModal';
+import { cn } from '../../lib/utils';
 
 export default function Home() {
-  return (
-    <ProtectedRoute>
-      <AppShell>
-        <DashboardView />
-      </AppShell>
-    </ProtectedRoute>
-  );
+  return <DashboardView />;
 }
 
 function DashboardView() {

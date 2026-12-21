@@ -4,23 +4,21 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } fr
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '../../../../components/ProtectedRoute';
-import { AppShell } from '../../../../components/AppShell';
-import { useInvoice, useCanEditFinancials, useClients, useProfile, useClient } from '../../../../lib/data/hooks';
-import { ClientDetail } from '../../../../lib/data/types';
-import { useEntityReady } from '../../../../lib/data/readiness';
-import { InvoiceRepo } from '../../../../lib/data/invoice';
-import { ClientRepo } from '../../../../lib/data/client';
-import { parseMoneyInput, multiplyMinor } from '../../../../lib/money';
-import { Money } from '../../../../components/ui/money';
-import { resolveRouteParam, resolveEditInvoiceBackLink } from '../../../../lib/navigation';
+import { useInvoice, useCanEditFinancials, useClients, useProfile, useClient } from '../../../../../lib/data/hooks';
+import { ClientDetail } from '../../../../../lib/data/types';
+import { useEntityReady } from '../../../../../lib/data/readiness';
+import { InvoiceRepo } from '../../../../../lib/data/invoice';
+import { ClientRepo } from '../../../../../lib/data/client';
+import { parseMoneyInput, multiplyMinor } from '../../../../../lib/money';
+import { Money } from '../../../../../components/ui/money';
+import { resolveRouteParam, resolveEditInvoiceBackLink } from '../../../../../lib/navigation';
 import { 
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, Trash2, 
   Pencil, Download, X, Check, Calendar, GripVertical, Lock, AlertTriangle
 } from 'lucide-react';
-import { useToast } from '../../../../components/Toast';
-import { cn } from '../../../../lib/utils';
-import { DatePickerPopover } from '../../../../components/ui/DatePickerPopover';
+import { useToast } from '../../../../../components/Toast';
+import { cn } from '../../../../../lib/utils';
+import { DatePickerPopover } from '../../../../../components/ui/DatePickerPopover';
 
 interface CurrencyItem {
   code: string;
@@ -175,13 +173,9 @@ export function EditInvoiceClient() {
   const invoiceId = resolveRouteParam(params?.id as string | undefined, 'invoices', pathname);
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<EditInvoiceSkeleton />}>
-          <EditInvoiceForm invoiceId={invoiceId} />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<EditInvoiceSkeleton />}>
+      <EditInvoiceForm invoiceId={invoiceId} />
+    </Suspense>
   );
 }
 
@@ -506,7 +500,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
         outstandingBalances: [],
       };
 
-      const { generateInvoicePDF } = await import('../../../../lib/pdf/generator');
+      const { generateInvoicePDF } = await import('../../../../../lib/pdf/generator');
       await generateInvoicePDF({
         invoice: tempInvoice,
         profile,

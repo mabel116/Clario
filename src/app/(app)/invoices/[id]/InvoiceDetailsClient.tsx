@@ -4,25 +4,23 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } fr
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigation';
-import { ProtectedRoute } from '../../../components/ProtectedRoute';
-import { AppShell } from '../../../components/AppShell';
-import { useInvoice, useCanEditFinancials, usePaymentsForInvoice, useClient, useProfile } from '../../../lib/data/hooks';
-import { useEntityReady } from '../../../lib/data/readiness';
-import { InvoiceRepo } from '../../../lib/data/invoice';
-import { PaymentRepo } from '../../../lib/data/payment';
-import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
-import { formatMoney, parseMoneyInput, multiplyMinor } from '../../../lib/money';
-import { Money } from '../../../components/ui/money';
-import { useToast } from '../../../components/Toast';
-import { useModalScrollLock } from '../../../lib/modal-lock';
+import { useInvoice, useCanEditFinancials, usePaymentsForInvoice, useClient, useProfile } from '../../../../lib/data/hooks';
+import { useEntityReady } from '../../../../lib/data/readiness';
+import { InvoiceRepo } from '../../../../lib/data/invoice';
+import { PaymentRepo } from '../../../../lib/data/payment';
+import { RecordPaymentModal } from '../../../../components/RecordPaymentModal';
+import { formatMoney, parseMoneyInput, multiplyMinor } from '../../../../lib/money';
+import { Money } from '../../../../components/ui/money';
+import { useToast } from '../../../../components/Toast';
+import { useModalScrollLock } from '../../../../lib/modal-lock';
 import { 
   ChevronLeft, Pencil, Download, X, AlertTriangle, 
   Trash2, Send, Ban, Calendar, ChevronRight, Check, MoreHorizontal
 } from 'lucide-react';
-import { PaymentEventRow } from '../../../lib/sync/schema';
-import { resolveInvoiceBackLink, resolveRouteParam } from '../../../lib/navigation';
-import { cn } from '../../../lib/utils';
-import { DatePickerPopover, formatDateDisplay } from '../../../components/ui/DatePickerPopover';
+import { PaymentEventRow } from '../../../../lib/sync/schema';
+import { resolveInvoiceBackLink, resolveRouteParam } from '../../../../lib/navigation';
+import { cn } from '../../../../lib/utils';
+import { DatePickerPopover, formatDateDisplay } from '../../../../components/ui/DatePickerPopover';
 
 type InvoiceVisualBadge =
   | 'draft'
@@ -147,13 +145,9 @@ export function InvoiceDetailsClient() {
   const invoiceId = resolveRouteParam(params?.id as string | undefined, 'invoices', pathname);
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<InvoiceDetailsSkeleton />}>
-          <InvoiceDetails invoiceId={invoiceId} />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<InvoiceDetailsSkeleton />}>
+      <InvoiceDetails invoiceId={invoiceId} />
+    </Suspense>
   );
 }
 
@@ -198,7 +192,7 @@ function InvoiceDetails({ invoiceId: propInvoiceId }: { invoiceId: string }) {
 
     try {
       setIsGeneratingPDF(true);
-      const { generateInvoicePDF } = await import('../../../lib/pdf/generator');
+      const { generateInvoicePDF } = await import('../../../../lib/pdf/generator');
       await generateInvoicePDF({ invoice, profile, client, mode: 'download' });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to generate PDF document.';

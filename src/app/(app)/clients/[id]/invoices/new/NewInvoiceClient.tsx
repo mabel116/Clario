@@ -2,14 +2,12 @@
 
 import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useRouter, useParams, usePathname } from 'next/navigation';
-import { ProtectedRoute } from '../../../../../components/ProtectedRoute';
-import { AppShell } from '../../../../../components/AppShell';
-import { useClient, useProfile } from '../../../../../lib/data/hooks';
-import { useEntityReady } from '../../../../../lib/data/readiness';
-import { ClientRepo } from '../../../../../lib/data/client';
-import { InvoiceRepo } from '../../../../../lib/data/invoice';
-import { formatMoney, parseMoneyInput, multiplyMinor } from '../../../../../lib/money';
-import { resolveRouteParam } from '../../../../../lib/navigation';
+import { useClient, useProfile } from '../../../../../../lib/data/hooks';
+import { useEntityReady } from '../../../../../../lib/data/readiness';
+import { ClientRepo } from '../../../../../../lib/data/client';
+import { InvoiceRepo } from '../../../../../../lib/data/invoice';
+import { formatMoney, parseMoneyInput, multiplyMinor } from '../../../../../../lib/money';
+import { resolveRouteParam } from '../../../../../../lib/navigation';
 import { ArrowUp, ArrowDown, Trash2, Plus, ArrowLeft } from 'lucide-react';
 
 export function NewInvoiceSkeleton() {
@@ -61,13 +59,9 @@ export function NewInvoiceClient() {
   const clientId = resolveRouteParam(params?.id as string | undefined, 'clients', pathname);
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<NewInvoiceSkeleton />}>
-          <NewInvoiceForm clientId={clientId} />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<NewInvoiceSkeleton />}>
+      <NewInvoiceForm clientId={clientId} />
+    </Suspense>
   );
 }
 

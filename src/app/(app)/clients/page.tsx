@@ -4,8 +4,6 @@ import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense } fr
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '../../components/ProtectedRoute';
-import { AppShell } from '../../components/AppShell';
 import {
   useClients,
   useClient,
@@ -14,24 +12,24 @@ import {
   useInvoices,
   useInvoicesForClient,
   usePaymentsForClient,
-} from '../../lib/data/hooks';
-import { useDataReady, useEntityReady } from '../../lib/data/readiness';
-import { RecordPaymentModal } from '../../components/RecordPaymentModal';
-import { AddClientModal, SUPPORTED_CURRENCIES } from '../../components/clients/AddClientModal';
-import { ClientRepo } from '../../lib/data/client';
-import { ClientLinkRepo } from '../../lib/data/client-link';
-import { ClientSummary, ClientDetail, InvoiceSummary } from '../../lib/data/types';
-import { ClientLinkRow, PaymentEventRow } from '../../lib/sync/schema';
-import { Money } from '../../components/ui/money';
-import { useToast } from '../../components/Toast';
-import { useModalScrollLock } from '../../lib/modal-lock';
+} from '../../../lib/data/hooks';
+import { useDataReady, useEntityReady } from '../../../lib/data/readiness';
+import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
+import { AddClientModal, SUPPORTED_CURRENCIES } from '../../../components/clients/AddClientModal';
+import { ClientRepo } from '../../../lib/data/client';
+import { ClientLinkRepo } from '../../../lib/data/client-link';
+import { ClientSummary, ClientDetail, InvoiceSummary } from '../../../lib/data/types';
+import { ClientLinkRow, PaymentEventRow } from '../../../lib/sync/schema';
+import { Money } from '../../../components/ui/money';
+import { useToast } from '../../../components/Toast';
+import { useModalScrollLock } from '../../../lib/modal-lock';
 import {
   buildListScrollKey,
   captureMainScroll,
   peekListScroll,
   clearListScroll,
-} from '../../lib/scroll-restoration';
-import { cn } from '../../lib/utils';
+} from '../../../lib/scroll-restoration';
+import { cn } from '../../../lib/utils';
 import {
   Users,
   Plus,
@@ -56,7 +54,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '../../components/ui/dropdown-menu';
+} from '../../../components/ui/dropdown-menu';
 
 type InvoiceVisualBadge = 'draft' | 'void' | 'paid' | 'overdue' | 'sent' | 'partially_paid' | 'unpaid';
 
@@ -134,13 +132,9 @@ interface ClientCurrencyMetric {
 
 export default function ClientsPage() {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<ClientsTableSkeleton />}>
-          <ClientsDashboard />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<ClientsTableSkeleton />}>
+      <ClientsDashboard />
+    </Suspense>
   );
 }
 
@@ -1623,7 +1617,7 @@ function ClientDetailsDrawer({
         </div>
 
         {/* Scrollable Body with Generous Safe-Area Bottom Padding */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-16 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain overscroll-x-none touch-pan-y px-5 sm:px-6 pt-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-16 space-y-6">
           {isDrawerLoading ? (
             <div className="space-y-6 animate-pulse">
               <div className="h-32 bg-gray-100 dark:bg-[#18181b] rounded-2xl" />
@@ -1758,7 +1752,7 @@ function ClientDetailsDrawer({
               {/* The 4 Drawer Tabs */}
               <div className="space-y-4 pt-2">
                 {/* Tab Navigation */}
-                <div className="flex border-b border-gray-200 dark:border-[#27272a] gap-5 text-[13px] font-medium -mx-6 px-6">
+                <div className="flex border-b border-gray-200 dark:border-[#27272a] gap-4 sm:gap-5 text-[13px] font-medium -mx-5 px-5 sm:-mx-6 sm:px-6 overflow-x-auto overscroll-x-contain">
                   {(['invoices', 'payments', 'links', 'notes'] as const).map((tab) => {
                     const isActive = activeTab === tab;
                     const labels: Record<string, string> = {
@@ -1774,7 +1768,7 @@ function ClientDetailsDrawer({
                         type="button"
                         onClick={() => setActiveTab(tab)}
                         className={cn(
-                          'pb-2.5 transition-colors relative cursor-pointer capitalize',
+                          'pb-2.5 transition-colors relative cursor-pointer capitalize shrink-0 whitespace-nowrap',
                           isActive
                             ? 'text-blue-600 dark:text-blue-400 font-semibold'
                             : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white'
