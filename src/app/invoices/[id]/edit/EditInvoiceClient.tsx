@@ -13,7 +13,7 @@ import { InvoiceRepo } from '../../../../lib/data/invoice';
 import { ClientRepo } from '../../../../lib/data/client';
 import { parseMoneyInput, multiplyMinor } from '../../../../lib/money';
 import { Money } from '../../../../components/ui/money';
-import { resolveRouteParam } from '../../../../lib/navigation';
+import { resolveRouteParam, resolveEditInvoiceBackLink } from '../../../../lib/navigation';
 import { 
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, Trash2, 
   Pencil, Download, X, Check, Calendar, GripVertical, Lock, AlertTriangle
@@ -192,11 +192,20 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const fromParam = searchParams?.get('from') || null;
+  const originParam = searchParams?.get('origin') || null;
   const invoiceId = propInvoiceId || resolveRouteParam(params?.id as string | undefined, 'invoices', pathname);
 
-  const backUrl = fromParam
-    ? `/invoices/${invoiceId}?from=${encodeURIComponent(fromParam)}`
-    : `/invoices/${invoiceId}`;
+  const { backLinkHref: backUrl, backLinkLabel } = resolveEditInvoiceBackLink({
+    invoiceId,
+    fromParam,
+    origin: originParam,
+  });
+
+  // Preserve upstream `from` context on post-save redirect to `/invoices/[id]`
+  const postSaveUrl =
+    originParam === 'list'
+      ? `/invoices/${invoiceId}`
+      : backUrl;
 
   // Queries
   const { data: invoice, isLoading: isInvoiceLoading } = useInvoice(invoiceId);
@@ -572,7 +581,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
       }
 
       showToast('Invoice updated successfully');
-      router.push(backUrl);
+      router.push(postSaveUrl);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update invoice.';
       showToast(message, 'info');
@@ -951,6 +960,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200/80 dark:bg-[#18181b] dark:hover:bg-[#222226] text-[12px] leading-none font-medium text-gray-700 dark:text-zinc-300 transition-colors no-underline w-fit"
               href={backUrl}
               prefetch={false}
+              title={backLinkLabel}
             >
               <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} /> Back
             </Link>
@@ -999,6 +1009,7 @@ function EditInvoiceForm({ invoiceId: propInvoiceId }: { invoiceId: string }) {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200/80 dark:bg-[#18181b] dark:hover:bg-[#222226] text-[12px] leading-none font-medium text-gray-700 dark:text-zinc-300 transition-colors no-underline"
                 href={backUrl}
                 prefetch={false}
+                title={backLinkLabel}
               >
                 <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} /> Back
               </Link>

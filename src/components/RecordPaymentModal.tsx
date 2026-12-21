@@ -860,7 +860,7 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
             </div>
 
             {/* Pinned Safe-Area Footer (Equal 50/50 on mobile, h-11 sm:h-10, rounded-xl) */}
-            <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+            <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
@@ -1329,7 +1329,7 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
             </div>
 
             {/* Pinned Safe-Area Footer (Equal 50/50 on mobile, h-11 sm:h-10, rounded-xl) */}
-            <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+            <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
@@ -1396,7 +1396,7 @@ export function RecordPaymentModal({ clientId, invoiceId, onClose, onSuccess }: 
               </p>
             </div>
 
-            <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+            <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-white dark:bg-[#18181b] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setOverpaymentWarning(null)}

@@ -23,6 +23,12 @@ import {
 import { useToast } from '../../components/Toast';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { useModalScrollLock } from '../../lib/modal-lock';
+import {
+  buildListScrollKey,
+  captureMainScroll,
+  peekListScroll,
+  clearListScroll,
+} from '../../lib/scroll-restoration';
 import { cn } from '../../lib/utils';
 import {
   Plus,
@@ -222,6 +228,8 @@ function ReversePaymentModal({ payment, onClose, onReversed }: ReversePaymentMod
   const [isMounted, setIsMounted] = useState(false);
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dragStartY = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   useModalScrollLock(true);
 
@@ -275,10 +283,52 @@ function ReversePaymentModal({ payment, onClose, onReversed }: ReversePaymentMod
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[480px] rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
+        style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' } : undefined}
+        className="w-full sm:max-w-[480px] h-auto max-h-[85dvh] sm:h-auto rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
       >
+        {/* Mobile Drag Handle */}
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70 && !isSubmitting) {
+              onClose();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
+        >
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-600" />
+        </div>
+
         {/* Full-Bleed Header Shelf */}
-        <div className="px-6 py-5 border-b border-gray-100 dark:border-[#27272a] flex items-start justify-between gap-4 shrink-0">
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70 && !isSubmitting) {
+              onClose();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="px-5 pt-3 pb-4 sm:px-6 sm:py-5 border-b border-gray-100 dark:border-[#27272a] flex items-start justify-between gap-4 shrink-0"
+        >
           <div>
             <h3
               id="reverse-payment-title"
@@ -301,9 +351,9 @@ function ReversePaymentModal({ payment, onClose, onReversed }: ReversePaymentMod
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
           {/* Structured Body */}
-          <div className="px-6 py-6 space-y-5">
+          <div className="overflow-y-auto min-h-0 overscroll-contain px-5 py-5 sm:px-6 sm:py-6 space-y-5">
             {/* Group 1: Inset Summary + 1-Line Impact */}
             <div className="space-y-3">
               <div className="rounded-xl bg-[#F9FAFB] dark:bg-[#121215] border border-gray-100 dark:border-[#27272a] px-4 py-3.5 space-y-2.5 text-[13px]">
@@ -369,19 +419,19 @@ function ReversePaymentModal({ payment, onClose, onReversed }: ReversePaymentMod
           </div>
 
           {/* Tinted Footer Shelf */}
-          <div className="px-6 py-4 bg-gray-50/60 dark:bg-[#121215] border-t border-gray-100 dark:border-[#27272a] flex items-center justify-end gap-2.5 shrink-0">
+          <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 bg-gray-50/60 dark:bg-[#121215] border-t border-gray-100 dark:border-[#27272a] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-9 px-4 rounded-xl text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer outline-none focus:outline-none"
+              className="h-11 sm:h-9 w-full sm:w-auto px-4 rounded-xl text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer outline-none focus:outline-none"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-9 px-4 rounded-xl text-[13px] font-medium bg-rose-600 hover:bg-rose-700 text-white border border-transparent inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer outline-none focus:outline-none"
+              className="h-11 sm:h-9 w-full sm:w-auto px-4 rounded-xl text-[13px] font-medium bg-rose-600 hover:bg-rose-700 text-white border border-transparent inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer outline-none focus:outline-none"
             >
               {isSubmitting ? 'Reversing...' : 'Reverse Payment'}
             </button>
@@ -401,6 +451,8 @@ interface PaymentDetailsDrawerProps {
   reversedIds: Set<string>;
   reversalByOriginalId: Map<string, PaymentWithContext>;
   paymentById: Map<string, PaymentWithContext>;
+  paymentsReturnUrl: string;
+  onBeforeNavigate: () => void;
   onClose: () => void;
   onSelectPayment: (paymentId: string) => void;
   onRequestReverse: (payment: PaymentWithContext) => void;
@@ -414,11 +466,15 @@ function PaymentDetailsDrawer({
   reversedIds,
   reversalByOriginalId,
   paymentById,
+  paymentsReturnUrl,
+  onBeforeNavigate,
   onClose,
   onSelectPayment,
   onRequestReverse,
 }: PaymentDetailsDrawerProps) {
   const [isMounted, setIsMounted] = useState(false);
+  const dragStartY = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   // Cache payment reference so drawer content never disappears during the 200ms slide-out
   const cachedPaymentRef = useRef<PaymentWithContext | null>(rawPayment);
@@ -432,6 +488,13 @@ function PaymentDetailsDrawer({
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen || isClosing) {
+      setDragOffsetY(0);
+      dragStartY.current = null;
+    }
+  }, [isOpen, isClosing]);
 
   useEffect(() => {
     if (!isOpen || hasActiveModal) return;
@@ -453,10 +516,17 @@ function PaymentDetailsDrawer({
 
   const offsettingReversal = isReversed ? reversalByOriginalId.get(payment.id) : undefined;
   const originalPayment = isReversal && payment.reverses_id ? paymentById.get(payment.reverses_id) : undefined;
-  const invoiceHref = `/invoices/${payment.invoice_id}?from=${encodeURIComponent('/payments')}`;
+  const invoiceHref = `/invoices/${payment.invoice_id}?from=${encodeURIComponent(paymentsReturnUrl)}`;
 
   return createPortal(
-    <>
+    <div
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+        }
+      }}
+      className="fixed inset-0 z-40 flex items-end sm:items-stretch sm:justify-end touch-none overscroll-none"
+    >
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -466,7 +536,7 @@ function PaymentDetailsDrawer({
           }
         }}
         className={cn(
-          'fixed inset-0 z-40 bg-black/25 dark:bg-black/50 transition-opacity touch-none overscroll-none',
+          'absolute inset-0 bg-black/25 dark:bg-black/50 transition-opacity touch-none overscroll-none',
           isClosing
             ? 'animate-out fade-out duration-200 fill-mode-forwards'
             : 'animate-in fade-in duration-200'
@@ -474,20 +544,62 @@ function PaymentDetailsDrawer({
         aria-hidden="true"
       />
 
-      {/* Right Slide-Over Drawer */}
+      {/* Mobile Content-Hugging Bottom Sheet / Desktop Right Slide-Over Drawer */}
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="payment-details-drawer-title"
+        style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' } : undefined}
         className={cn(
-          'fixed top-0 right-0 z-50 h-full w-full sm:w-[540px] md:w-[580px] sm:rounded-l-2xl bg-white dark:bg-[#18181b] border-l border-gray-200 dark:border-[#27272a] shadow-none flex flex-col overflow-hidden text-left font-sans',
+          'relative z-10 w-full h-auto max-h-[88dvh] rounded-t-2xl border-t border-gray-200 dark:border-[#27272a] sm:h-screen sm:max-h-none sm:w-[540px] md:w-[580px] sm:rounded-r-none sm:rounded-l-2xl sm:border-t-0 sm:border-l bg-white dark:bg-[#18181b] shadow-none flex flex-col overflow-hidden touch-auto text-left font-sans',
           isClosing
-            ? 'animate-out slide-out-to-right duration-200 fill-mode-forwards'
-            : 'animate-in slide-in-from-right duration-200'
+            ? 'animate-out slide-out-to-bottom sm:slide-out-to-right duration-200 fill-mode-forwards'
+            : 'animate-in slide-in-from-bottom sm:slide-in-from-right duration-200'
         )}
       >
+        {/* Mobile Drag Handle */}
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70) {
+              onClose();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
+        >
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-600" />
+        </div>
+
         {/* Full-bleed Top Header Strip */}
-        <div className="border-b border-gray-100 dark:border-[#27272a] px-6 py-4 flex items-center justify-between shrink-0">
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70) {
+              onClose();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="border-b border-gray-100 dark:border-[#27272a] px-5 pt-2.5 pb-3.5 sm:px-6 sm:py-4 flex items-center justify-between shrink-0"
+        >
           <h2
             id="payment-details-drawer-title"
             className="text-[14px] leading-[20px] font-semibold text-gray-900 dark:text-white"
@@ -505,7 +617,7 @@ function PaymentDetailsDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+        <div className="overflow-y-auto min-h-0 overscroll-contain sm:flex-1 px-5 py-5 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:px-6 sm:py-6 sm:pb-12 space-y-6">
           {/* Hero Section: Metric Amount + Status Badge on left; Reverse Payment on right */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
@@ -554,6 +666,7 @@ function PaymentDetailsDrawer({
                   <Link
                     href={`/clients?id=${payment.client_id}`}
                     prefetch={false}
+                    onClick={onBeforeNavigate}
                     className="font-medium text-gray-700 dark:text-zinc-300 hover:text-gray-950 dark:hover:text-white transition-colors no-underline cursor-pointer"
                   >
                     {payment.client_name || 'Unknown Client'}
@@ -573,6 +686,7 @@ function PaymentDetailsDrawer({
                   <Link
                     href={invoiceHref}
                     prefetch={false}
+                    onClick={onBeforeNavigate}
                     className="text-blue-600 dark:text-blue-400 underline underline-offset-2 font-medium hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
                   >
                     View
@@ -653,7 +767,7 @@ function PaymentDetailsDrawer({
           </dl>
         </div>
       </aside>
-    </>,
+    </div>,
     document.body
   );
 }
@@ -713,17 +827,26 @@ function PaymentsContent() {
     return raw ? raw.toUpperCase() : 'all';
   });
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
+  // Pagination state (hydrated from URL ?page=)
+  const parsePageParam = (val: string | null): number => {
+    const parsed = val ? parseInt(val, 10) : NaN;
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  };
+  const [currentPage, setCurrentPage] = useState<number>(() => parsePageParam(searchParams.get('page')));
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
 
-  // Drawer, Record Payment & Reversal modal state
-  const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
+  // Drawer, Record Payment & Reversal modal state (hydrated from URL ?paymentId=)
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(() => {
+    const raw = searchParams.get('paymentId');
+    return raw && raw.trim() ? raw.trim() : null;
+  });
   const [isDrawerClosing, setIsDrawerClosing] = useState(false);
+  const isDrawerClosingRef = useRef(false);
   const [reversalTarget, setReversalTarget] = useState<PaymentWithContext | null>(null);
   const [showRecordModal, setShowRecordModal] = useState(false);
   const drawerCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFocusedElRef = useRef<HTMLElement | null>(null);
+  const didInitFilterResetRef = useRef(false);
 
   // Clean up close timer on unmount
   useEffect(() => {
@@ -794,12 +917,14 @@ function PaymentsContent() {
     setDateFilter(parseDateParam(searchParams.get('date')));
     const curr = searchParams.get('currency');
     setCurrencyFilter(curr ? curr.toUpperCase() : 'all');
+    setCurrentPage(parsePageParam(searchParams.get('page')));
+    if (!isDrawerClosingRef.current) {
+      const pid = searchParams.get('paymentId');
+      setSelectedPaymentId(pid && pid.trim() ? pid.trim() : null);
+    }
   }, [searchParamsStr, searchParams]);
 
-  useEffect(() => {
-    // Wait until local SQLite payments hydrate so deep-linked currency params aren't stripped on frame 1
-    if (payments === undefined) return;
-
+  const currentPaymentsQueryNoDrawer = useMemo(() => {
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set('q', searchQuery.trim());
     if (statusFilter !== 'all') params.set('status', statusFilter);
@@ -808,26 +933,69 @@ function PaymentsContent() {
     if (showCurrencyFilter && effectiveCurrencyFilter !== 'all') {
       params.set('currency', effectiveCurrencyFilter);
     }
-
-    const nextQuery = params.toString();
-    if (nextQuery !== searchParamsStr) {
-      lastWrittenQueryRef.current = nextQuery;
-      router.replace(nextQuery ? `/payments?${nextQuery}` : '/payments', { scroll: false });
-    }
+    if (currentPage > 1) params.set('page', String(currentPage));
+    return params.toString();
   }, [
-    payments,
     searchQuery,
     statusFilter,
     methodFilter,
     dateFilter,
-    effectiveCurrencyFilter,
     showCurrencyFilter,
-    searchParamsStr,
-    router,
+    effectiveCurrencyFilter,
+    currentPage,
   ]);
 
-  // Reset pagination whenever filters or rowsPerPage change
+  const currentPaymentsUrl = currentPaymentsQueryNoDrawer
+    ? `/payments?${currentPaymentsQueryNoDrawer}`
+    : '/payments';
+
+  const currentPaymentsListKey = useMemo(
+    () => buildListScrollKey('/payments', currentPaymentsQueryNoDrawer),
+    [currentPaymentsQueryNoDrawer]
+  );
+
+  const pendingScrollRef = useRef<number | null>(null);
+  const didCapturePendingRef = useRef(false);
+  if (!didCapturePendingRef.current && typeof window !== 'undefined') {
+    didCapturePendingRef.current = true;
+    pendingScrollRef.current = peekListScroll(currentPaymentsListKey);
+  }
+
   useEffect(() => {
+    // Wait until local SQLite payments hydrate so deep-linked currency/page/paymentId params aren't stripped on frame 1
+    if (payments === undefined) return;
+
+    const params = new URLSearchParams(currentPaymentsQueryNoDrawer);
+    if (selectedPaymentId && !isDrawerClosingRef.current) {
+      params.set('paymentId', selectedPaymentId);
+    }
+
+    const nextQuery = params.toString();
+    if (typeof window !== 'undefined') {
+      const actualQuery = window.location.search.startsWith('?')
+        ? window.location.search.slice(1)
+        : window.location.search;
+      if (nextQuery !== actualQuery) {
+        lastWrittenQueryRef.current = nextQuery;
+        window.history.replaceState(null, '', nextQuery ? `/payments?${nextQuery}` : '/payments');
+      }
+    }
+  }, [payments, currentPaymentsQueryNoDrawer, selectedPaymentId]);
+
+  // Gracefully close unknown/deleted deep-linked paymentId once payments hydrate
+  useEffect(() => {
+    if (payments === undefined || !selectedPaymentId || isDrawerClosingRef.current) return;
+    if (!paymentById.has(selectedPaymentId)) {
+      setSelectedPaymentId(null);
+    }
+  }, [payments, selectedPaymentId, paymentById]);
+
+  // Reset pagination whenever filters or rowsPerPage change (skip initial mount to preserve ?page=)
+  useEffect(() => {
+    if (!didInitFilterResetRef.current) {
+      didInitFilterResetRef.current = true;
+      return;
+    }
     setCurrentPage(1);
   }, [searchQuery, statusFilter, methodFilter, dateFilter, effectiveCurrencyFilter, rowsPerPage]);
 
@@ -883,6 +1051,31 @@ function PaymentsContent() {
     return filteredPayments.slice(start, start + rowsPerPage);
   }, [filteredPayments, safePage, rowsPerPage]);
 
+  // Restore saved `#clario-main-scroll` scrollTop once list rows render
+  useEffect(() => {
+    if (isLoading || paginatedPayments.length === 0) return;
+    const saved = pendingScrollRef.current;
+    if (saved === null) return;
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      const el = document.getElementById('clario-main-scroll');
+      if (el) {
+        el.scrollTop = saved;
+      }
+      pendingScrollRef.current = null;
+      clearListScroll(currentPaymentsListKey);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isLoading, paginatedPayments.length, currentPaymentsListKey]);
+
+  const handleSaveListScroll = useCallback(() => {
+    captureMainScroll(currentPaymentsListKey);
+  }, [currentPaymentsListKey]);
+
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     statusFilter !== 'all' ||
@@ -907,29 +1100,51 @@ function PaymentsContent() {
     if (!selectedPaymentId && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
       lastFocusedElRef.current = document.activeElement;
     }
+    isDrawerClosingRef.current = false;
     setIsDrawerClosing(false);
     setSelectedPaymentId(paymentId);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(currentPaymentsQueryNoDrawer);
+      params.set('paymentId', paymentId);
+      const nextQuery = params.toString();
+      lastWrittenQueryRef.current = nextQuery;
+      window.history.replaceState(null, '', `/payments?${nextQuery}`);
+    }
   };
 
   const handleCloseDrawer = useCallback(() => {
-    if (isDrawerClosing) return;
+    if (isDrawerClosingRef.current) return;
+    isDrawerClosingRef.current = true;
     setIsDrawerClosing(true);
+    if (typeof window !== 'undefined') {
+      const nextQuery = currentPaymentsQueryNoDrawer;
+      lastWrittenQueryRef.current = nextQuery;
+      window.history.replaceState(null, '', nextQuery ? `/payments?${nextQuery}` : '/payments');
+    }
     drawerCloseTimerRef.current = setTimeout(() => {
       setSelectedPaymentId(null);
       setIsDrawerClosing(false);
+      isDrawerClosingRef.current = false;
       drawerCloseTimerRef.current = null;
       if (lastFocusedElRef.current) {
         lastFocusedElRef.current.focus();
         lastFocusedElRef.current = null;
       }
     }, 200);
-  }, [isDrawerClosing]);
+  }, [currentPaymentsQueryNoDrawer]);
 
   const handleRecordPaymentClick = () => {
     setShowRecordModal(true);
   };
 
   const selectedPayment = selectedPaymentId ? paymentById.get(selectedPaymentId) || null : null;
+
+  const paymentsReturnUrl = useMemo(() => {
+    if (!selectedPaymentId) return currentPaymentsUrl;
+    const params = new URLSearchParams(currentPaymentsQueryNoDrawer);
+    params.set('paymentId', selectedPaymentId);
+    return `/payments?${params.toString()}`;
+  }, [selectedPaymentId, currentPaymentsQueryNoDrawer, currentPaymentsUrl]);
 
   const selectedStatusLabel = STATUS_OPTIONS.find((o) => o.id === statusFilter)?.label || 'All';
   const selectedMethodLabel = METHOD_OPTIONS.find((o) => o.id === methodFilter)?.label || 'All';
@@ -1270,7 +1485,7 @@ function PaymentsContent() {
                       const isReversal = state === 'reversal';
                       const isReversible = state === 'received';
                       const subtext = p.client_email || p.client_company || '';
-                      const invoiceHref = `/invoices/${p.invoice_id}?from=${encodeURIComponent('/payments')}`;
+                      const invoiceHref = `/invoices/${p.invoice_id}?from=${encodeURIComponent(currentPaymentsUrl)}`;
 
                       return (
                         <tr
@@ -1386,6 +1601,7 @@ function PaymentsContent() {
                                     <Link
                                       href={invoiceHref}
                                       prefetch={false}
+                                      onClick={handleSaveListScroll}
                                       className="flex items-center gap-2.5 whitespace-nowrap py-2.5 sm:py-2 px-3 rounded-lg text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-[#222226] no-underline cursor-pointer"
                                     >
                                       <ExternalLink className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
@@ -1481,6 +1697,7 @@ function PaymentsContent() {
                                   <Link
                                     href={invoiceHref}
                                     prefetch={false}
+                                    onClick={handleSaveListScroll}
                                     className="flex items-center gap-2.5 whitespace-nowrap py-2.5 px-3 rounded-lg text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-[#222226] no-underline cursor-pointer"
                                   >
                                     <ExternalLink className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
@@ -1713,6 +1930,8 @@ function PaymentsContent() {
         reversedIds={reversedPaymentIds}
         reversalByOriginalId={reversalByOriginalId}
         paymentById={paymentById}
+        paymentsReturnUrl={paymentsReturnUrl}
+        onBeforeNavigate={handleSaveListScroll}
         onClose={handleCloseDrawer}
         onSelectPayment={handleOpenDrawer}
         onRequestReverse={(p) => setReversalTarget(p)}

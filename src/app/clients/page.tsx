@@ -25,6 +25,12 @@ import { ClientLinkRow, PaymentEventRow } from '../../lib/sync/schema';
 import { Money } from '../../components/ui/money';
 import { useToast } from '../../components/Toast';
 import { useModalScrollLock } from '../../lib/modal-lock';
+import {
+  buildListScrollKey,
+  captureMainScroll,
+  peekListScroll,
+  clearListScroll,
+} from '../../lib/scroll-restoration';
 import { cn } from '../../lib/utils';
 import {
   Users,
@@ -150,9 +156,14 @@ function ClientsDashboard() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'individual' | 'business'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'outstanding' | 'settled'>('all');
 
-  // Client-side pagination state
-  const [currentPage, setCurrentPage] = useState(1);
+  // Client-side pagination state (hydrated from URL ?page=)
+  const parsePageParam = (val: string | null): number => {
+    const parsed = val ? parseInt(val, 10) : NaN;
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  };
+  const [currentPage, setCurrentPage] = useState<number>(() => parsePageParam(searchParams.get('page')));
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+  const didInitFilterResetRef = useRef(false);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -178,27 +189,65 @@ function ClientsDashboard() {
     }
   }, [queryClientId, selectedClientId]);
 
+  const currentClientsListKey = useMemo(
+    () => buildListScrollKey('/clients', currentPage > 1 ? `page=${currentPage}` : ''),
+    [currentPage]
+  );
+
+  const pendingScrollRef = useRef<number | null>(null);
+  const didCapturePendingRef = useRef(false);
+  if (!didCapturePendingRef.current && typeof window !== 'undefined') {
+    didCapturePendingRef.current = true;
+    pendingScrollRef.current = peekListScroll(currentClientsListKey);
+  }
+
+  // Persist page in URL without wiping active ?id= drawer param
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (currentPage > 1) {
+      params.set('page', String(currentPage));
+    } else {
+      params.delete('page');
+    }
+    const nextQuery = params.toString();
+    const actualQuery = window.location.search.startsWith('?')
+      ? window.location.search.slice(1)
+      : window.location.search;
+    if (nextQuery !== actualQuery) {
+      window.history.replaceState(null, '', nextQuery ? `/clients?${nextQuery}` : '/clients');
+    }
+  }, [currentPage]);
+
   const handleCloseDrawer = useCallback(() => {
     isClosingRef.current = true;
-    // Trigger Next.js route cleanup immediately so URL clears during the 200ms slide-out
-    router.replace('/clients', { scroll: false });
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('id');
+      const nextQuery = params.toString();
+      window.history.replaceState(null, '', nextQuery ? `/clients?${nextQuery}` : '/clients');
+    }
     setTimeout(() => {
       setSelectedClientId(null);
       isClosingRef.current = false;
     }, 200);
-  }, [router]);
+  }, []);
 
-  // Synchronize selection state with URL query parameters
+  // Synchronize selection state with URL query parameters (preserving ?page=)
   const handleSelectClient = useCallback(
     (id: string | null) => {
       if (id) {
         setSelectedClientId(id);
-        router.replace(`/clients?id=${encodeURIComponent(id)}`, { scroll: false });
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          params.set('id', id);
+          window.history.replaceState(null, '', `/clients?${params.toString()}`);
+        }
       } else {
         handleCloseDrawer();
       }
     },
-    [router, handleCloseDrawer]
+    [handleCloseDrawer]
   );
 
   // Aggregated client financial metrics map by client and currency
@@ -370,16 +419,42 @@ function ClientsDashboard() {
     });
   }, [clients, searchQuery, typeFilter, statusFilter, getClientFinancialSummary]);
 
-  // Reset page number on filter/search change
+  // Reset page number on filter/search change (skip initial mount to preserve ?page=)
   useEffect(() => {
+    if (!didInitFilterResetRef.current) {
+      didInitFilterResetRef.current = true;
+      return;
+    }
     setCurrentPage(1);
   }, [searchQuery, typeFilter, statusFilter, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredClients.length / rowsPerPage) || 1;
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedClients = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
+    const start = (safePage - 1) * rowsPerPage;
     return filteredClients.slice(start, start + rowsPerPage);
-  }, [filteredClients, currentPage, rowsPerPage]);
+  }, [filteredClients, safePage, rowsPerPage]);
+
+  // Restore saved `#clario-main-scroll` scrollTop once list rows render
+  useEffect(() => {
+    if (isLoading || paginatedClients.length === 0) return;
+    const saved = pendingScrollRef.current;
+    if (saved === null) return;
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      const el = document.getElementById('clario-main-scroll');
+      if (el) {
+        el.scrollTop = saved;
+      }
+      pendingScrollRef.current = null;
+      clearListScroll(currentClientsListKey);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isLoading, paginatedClients.length, currentClientsListKey]);
 
   // Filter Options & Labels
   const typeOptions: Array<{ id: 'all' | 'individual' | 'business'; label: string }> = [
@@ -851,17 +926,17 @@ function ClientsDashboard() {
                       key={client.id}
                       onClick={() => handleSelectClient(client.id)}
                       className={cn(
-                        'rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-4 text-left cursor-pointer transition-colors',
+                        'rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] px-3.5 py-3.5 text-left cursor-pointer transition-colors',
                         isSelected && 'border-blue-600 dark:border-blue-500'
                       )}
                     >
-                      {/* Row 1: Avatar, Name, and Status */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
+                      {/* Row 1: Avatar, Name, Status, and ⋮ Action Menu */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 text-[12px] font-semibold text-gray-700 dark:text-zinc-300 flex items-center justify-center shrink-0">
                             {getInitials(client.name)}
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <span className="text-[14px] leading-[20px] font-medium text-gray-900 dark:text-white block truncate">
                               {displayName}
                             </span>
@@ -871,18 +946,103 @@ function ClientsDashboard() {
                           </div>
                         </div>
 
-                        <div>
+                        <div
+                          className="flex items-center gap-1 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
                           {summary.hasDebt ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] leading-[16px] font-medium border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] leading-[16px] font-medium border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                               Outstanding
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] leading-[16px] font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] leading-[16px] font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                               Settled
                             </span>
                           )}
+
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                className="h-8 w-8 -mr-1 rounded-lg shrink-0 flex items-center justify-center bg-transparent border-0 shadow-none text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#222226] transition-colors outline-none focus:outline-none tap-target cursor-pointer"
+                                aria-label={`Actions for client ${client.name}`}
+                              >
+                                <MoreVertical className="h-4 w-4 shrink-0" strokeWidth={2} />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              sideOffset={6}
+                              collisionPadding={16}
+                              className="min-w-[185px] rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-1.5 shadow-none z-30"
+                            >
+                              <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectClient(client.id)}
+                                  className="flex items-center gap-2.5 whitespace-nowrap min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
+                                >
+                                  <Eye className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
+                                  <span className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                    View client
+                                  </span>
+                                </button>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                <Link
+                                  href={`/invoices/new?clientId=${client.id}&from=${encodeURIComponent('/clients')}`}
+                                  prefetch={false}
+                                  className="flex items-center gap-2.5 whitespace-nowrap min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
+                                >
+                                  <Plus className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
+                                  <span className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                    Create invoice
+                                  </span>
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setClientToEdit({
+                                      id: client.id,
+                                      user_id: '',
+                                      name: client.name,
+                                      email: client.email || null,
+                                      phone: client.phone || null,
+                                      company: client.company || null,
+                                      notes: null,
+                                      default_currency: client.default_currency || null,
+                                      created_at: client.created_at,
+                                      updated_at: client.created_at,
+                                      outstandingBalances: [],
+                                    });
+                                  }}
+                                  className="flex items-center gap-2.5 whitespace-nowrap min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
+                                >
+                                  <Pencil className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
+                                  <span className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
+                                    Edit client
+                                  </span>
+                                </button>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-rose-600 dark:text-rose-400">
+                                <button
+                                  type="button"
+                                  onClick={() => setClientToDelete({ id: client.id, name: client.name })}
+                                  className="flex items-center gap-2.5 whitespace-nowrap min-h-[44px] sm:min-h-0 py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                                >
+                                  <Trash2 className="h-[15px] w-[15px] text-rose-500 shrink-0" strokeWidth={2} />
+                                  <span className="text-[13px] leading-none font-medium text-rose-600 dark:text-rose-400">
+                                    Delete client
+                                  </span>
+                                </button>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
 
@@ -917,9 +1077,10 @@ function ClientsDashboard() {
                 })}
               </div>
 
-              {/* Full-width Pagination Footer Bar (Matching Invoices 1:1) */}
+              {/* Desktop Full-width Pagination Footer Bar (hidden md:flex) */}
               {filteredClients.length > 0 && (
-                <div className="-mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <>
+                  <div className="hidden md:flex -mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 items-center justify-between gap-4">
                   {/* Left: Show rows per page */}
                   <div className="flex items-center gap-2 text-[13px] text-gray-600 dark:text-zinc-400">
                     <span>Show</span>
@@ -1004,6 +1165,34 @@ function ClientsDashboard() {
                     </button>
                   </div>
                 </div>
+
+                  {/* Mobile Compact Single-Row Pagination Footer (flex md:hidden) */}
+                  <div className="flex md:hidden items-center justify-between gap-3 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 pb-[env(safe-area-inset-bottom)]">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      disabled={safePage <= 1}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
+                      <span>Previous</span>
+                    </button>
+
+                    <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+                      Page {safePage} of {totalPages}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      disabled={safePage >= totalPages}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+                    </button>
+                  </div>
+                </>
               )}
             </>
           ) : (
@@ -1102,6 +1291,8 @@ function ClientDetailsDrawer({
   useModalScrollLock(true);
   const [isMounted, setIsMounted] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const dragStartY = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
 
   useEffect(() => {
     setIsMounted(true);
@@ -1271,40 +1462,95 @@ function ClientDetailsDrawer({
 
   return createPortal(
     <>
-      {/* Backdrop with Fade In / Out */}
       <div
-        onClick={handleClose}
-        className={cn(
-          'fixed inset-0 z-40 bg-black/25 dark:bg-black/50 transition-opacity',
-          isClosing
-            ? 'animate-out fade-out duration-200 fill-mode-forwards'
-            : 'animate-in fade-in duration-200'
-        )}
-        aria-hidden="true"
-      />
-
-      {/* Drawer Shell (Portaled, flat slide-over, shadow-none, z-50 with Slide In / Out) */}
-      <aside
-        className={cn(
-          'fixed top-0 right-0 z-50 h-full w-full sm:w-[540px] md:w-[580px] sm:rounded-l-2xl bg-white dark:bg-[#121215] border-l border-gray-200 dark:border-[#27272a] shadow-none flex flex-col overflow-hidden text-left font-sans',
-          isClosing
-            ? 'animate-out slide-out-to-right duration-200 fill-mode-forwards'
-            : 'animate-in slide-in-from-right duration-200'
-        )}
+        onTouchMove={(e) => {
+          if (e.target === e.currentTarget) {
+            e.preventDefault();
+          }
+        }}
+        className="fixed inset-0 z-40 flex items-end sm:items-stretch sm:justify-end touch-none overscroll-none"
       >
-        {/* Header Architecture: Full-Bleed Top Divider + Pinned Identity & Actions */}
-        {/* Row 1: Client Details title + circular ✕ close button */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-[#27272a] shrink-0">
-          <span className="text-[12px] font-medium text-gray-500 dark:text-zinc-400">Client Details</span>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 transition-colors cursor-pointer"
-            aria-label="Close client details"
+        {/* Backdrop with Fade In / Out */}
+        <div
+          onClick={handleClose}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) {
+              e.preventDefault();
+            }
+          }}
+          className={cn(
+            'absolute inset-0 bg-black/25 dark:bg-black/50 transition-opacity touch-none overscroll-none',
+            isClosing
+              ? 'animate-out fade-out duration-200 fill-mode-forwards'
+              : 'animate-in fade-in duration-200'
+          )}
+          aria-hidden="true"
+        />
+
+        {/* Mobile 92dvh Rounded Sheet / Desktop Right Slide-Over Drawer */}
+        <aside
+          style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' } : undefined}
+          className={cn(
+            'relative z-10 w-full h-[92dvh] rounded-t-2xl border-t border-gray-200 dark:border-[#27272a] sm:h-screen sm:w-[540px] md:w-[580px] sm:rounded-r-none sm:rounded-l-2xl sm:border-t-0 sm:border-l bg-white dark:bg-[#121215] shadow-none flex flex-col overflow-hidden touch-auto text-left font-sans',
+            isClosing
+              ? 'animate-out slide-out-to-bottom sm:slide-out-to-right duration-200 fill-mode-forwards'
+              : 'animate-in slide-in-from-bottom sm:slide-in-from-right duration-200'
+          )}
+        >
+          {/* Mobile Drag Handle (drag-to-dismiss strictly anchored to handle + Row 1 header) */}
+          <div
+            onTouchStart={(e) => {
+              dragStartY.current = e.touches[0].clientY;
+            }}
+            onTouchMove={(e) => {
+              if (dragStartY.current !== null) {
+                const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+                setDragOffsetY(delta);
+              }
+            }}
+            onTouchEnd={() => {
+              if (dragOffsetY > 70) {
+                handleClose();
+              }
+              setDragOffsetY(0);
+              dragStartY.current = null;
+            }}
+            className="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
           >
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </div>
+            <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-600" />
+          </div>
+
+          {/* Header Architecture: Full-Bleed Top Divider + Pinned Identity & Actions */}
+          {/* Row 1: Client Details title + circular ✕ close button */}
+          <div
+            onTouchStart={(e) => {
+              dragStartY.current = e.touches[0].clientY;
+            }}
+            onTouchMove={(e) => {
+              if (dragStartY.current !== null) {
+                const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+                setDragOffsetY(delta);
+              }
+            }}
+            onTouchEnd={() => {
+              if (dragOffsetY > 70) {
+                handleClose();
+              }
+              setDragOffsetY(0);
+              dragStartY.current = null;
+            }}
+            className="flex items-center justify-between px-5 pt-2.5 pb-3.5 sm:px-6 sm:py-4 border-b border-gray-100 dark:border-[#27272a] shrink-0"
+          >
+            <span className="text-[12px] font-medium text-gray-500 dark:text-zinc-400">Client Details</span>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 transition-colors cursor-pointer"
+              aria-label="Close client details"
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
 
         <div className="p-5 sm:p-6 border-b border-gray-100 dark:border-[#27272a] shrink-0 space-y-3.5">
           {/* Row 2: Client Name + subtitle (Email / Company) */}
@@ -1377,7 +1623,7 @@ function ClientDetailsDrawer({
         </div>
 
         {/* Scrollable Body with Generous Safe-Area Bottom Padding */}
-        <div className="flex-1 overflow-y-auto px-6 pt-5 pb-16 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-16 space-y-6">
           {isDrawerLoading ? (
             <div className="space-y-6 animate-pulse">
               <div className="h-32 bg-gray-100 dark:bg-[#18181b] rounded-2xl" />
@@ -1568,6 +1814,11 @@ function ClientDetailsDrawer({
                               key={inv.id}
                               href={`/invoices/${inv.id}?from=${encodeURIComponent(`/clients?id=${client.id}`)}`}
                               prefetch={false}
+                              onClick={() => {
+                                if (typeof window !== 'undefined') {
+                                  captureMainScroll(buildListScrollKey('/clients', window.location.search));
+                                }
+                              }}
                               className="p-3.5 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors no-underline block"
                             >
                               <div className="space-y-0.5">
@@ -1776,7 +2027,8 @@ function ClientDetailsDrawer({
             </>
           )}
         </div>
-      </aside>
+        </aside>
+      </div>
 
       {/* Nested Link Modals */}
       {showAddLink && (
@@ -1870,7 +2122,7 @@ function DeleteClientModal({
       <div
         onClick={(e) => e.stopPropagation()}
         style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' } : undefined}
-        className="w-full sm:max-w-[420px] h-[85dvh] sm:h-auto sm:max-h-[90dvh] rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
+        className="w-full sm:max-w-[420px] h-auto max-h-[85dvh] sm:h-auto rounded-t-2xl sm:rounded-2xl border-t sm:border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] flex flex-col shadow-2xl overflow-hidden touch-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 text-left font-sans"
       >
         {/* Mobile Drag Handle */}
         <div
@@ -1890,9 +2142,9 @@ function DeleteClientModal({
             setDragOffsetY(0);
             dragStartY.current = null;
           }}
-          className="sm:hidden pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
+          className="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
         >
-          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-700 mx-auto" />
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-600" />
         </div>
 
         {/* Pinned Header */}
@@ -1928,7 +2180,7 @@ function DeleteClientModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 space-y-2.5">
+        <div className="overflow-y-auto min-h-0 overscroll-contain px-6 py-5 space-y-2.5">
           <p className="text-[14px] leading-[22px] text-gray-600 dark:text-zinc-300 text-pretty">
             <span className="font-semibold text-gray-900 dark:text-white">{client.name}</span> will be removed from your active client list.
           </p>
@@ -1937,11 +2189,11 @@ function DeleteClientModal({
           </p>
         </div>
 
-        <div className="shrink-0 px-5 pt-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom,12px))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-gray-50/60 dark:bg-[#121215] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+        <div className="shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-gray-50/60 dark:bg-[#121215] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
+            className="h-11 sm:h-9 w-full sm:w-auto px-4 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
           >
             Cancel
           </button>
@@ -1949,7 +2201,7 @@ function DeleteClientModal({
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="h-9 w-full sm:w-auto px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
+            className="h-11 sm:h-9 w-full sm:w-auto px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center outline-none focus:outline-none"
           >
             {isDeleting ? 'Deleting...' : 'Delete Client'}
           </button>

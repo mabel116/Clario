@@ -16,6 +16,12 @@ import { useToast } from '../../components/Toast';
 import { useModalScrollLock } from '../../lib/modal-lock';
 import { DatePickerPopover } from '../../components/ui/DatePickerPopover';
 import { resolveInvoicesListNavigation } from '../../lib/navigation';
+import {
+  buildListScrollKey,
+  captureMainScroll,
+  peekListScroll,
+  clearListScroll,
+} from '../../lib/scroll-restoration';
 import { cn } from '../../lib/utils';
 import { LiveQuery, InvoiceSummary } from '../../lib/data/types';
 import {
@@ -218,12 +224,6 @@ function InvoicesListContent() {
   const isOverdueDrilldown = targetStatus === 'overdue';
   const isDashboardDrilldown = isOutstandingDrilldown || isOverdueDrilldown || Boolean(targetCurrency);
 
-  const { currentPathWithQuery } = resolveInvoicesListNavigation(
-    searchParams?.toString() || '',
-    targetCurrency,
-    targetStatus
-  );
-
   // Queries
   const { data: invoices } = useInvoices();
   const { data: clients } = useClients();
@@ -416,12 +416,65 @@ function InvoicesListContent() {
     clientMap,
   ]);
 
-  // Client-side pagination state
-  const [currentPage, setCurrentPage] = useState(1);
+  // Client-side pagination state (hydrated from URL ?page=)
+  const parsePageParam = (val: string | null): number => {
+    const parsed = val ? parseInt(val, 10) : NaN;
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  };
+  const [currentPage, setCurrentPage] = useState<number>(() => parsePageParam(searchParams?.get('page') || null));
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+  const didInitFilterResetRef = useRef(false);
 
-  // Reset currentPage to 1 whenever search, filters, rowsPerPage, or URL params change
+  const { currentPathWithQuery } = useMemo(() => {
+    const sp = new URLSearchParams(searchParams?.toString() || '');
+    if (currentPage > 1) {
+      sp.set('page', String(currentPage));
+    } else {
+      sp.delete('page');
+    }
+    return resolveInvoicesListNavigation(sp.toString(), targetCurrency, targetStatus);
+  }, [searchParams, currentPage, targetCurrency, targetStatus]);
+
+  const currentInvoicesListKey = useMemo(
+    () => buildListScrollKey('/invoices', currentPathWithQuery.includes('?') ? currentPathWithQuery.split('?')[1] : ''),
+    [currentPathWithQuery]
+  );
+
+  const pendingScrollRef = useRef<number | null>(null);
+  const didCapturePendingRef = useRef(false);
+  if (!didCapturePendingRef.current && typeof window !== 'undefined') {
+    didCapturePendingRef.current = true;
+    pendingScrollRef.current = peekListScroll(currentInvoicesListKey);
+  }
+
+  // Persist page in URL without wiping dashboard drill-down params
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (currentPage > 1) {
+      params.set('page', String(currentPage));
+    } else {
+      params.delete('page');
+    }
+    const nextQuery = params.toString();
+    const actualQuery = window.location.search.startsWith('?')
+      ? window.location.search.slice(1)
+      : window.location.search;
+    if (nextQuery !== actualQuery) {
+      window.history.replaceState(null, '', nextQuery ? `/invoices?${nextQuery}` : '/invoices');
+    }
+  }, [currentPage]);
+
+  const handleSaveListScroll = () => {
+    captureMainScroll(currentInvoicesListKey);
+  };
+
+  // Reset currentPage to 1 whenever search, filters, rowsPerPage, or URL params change (skip initial mount to preserve ?page=)
+  useEffect(() => {
+    if (!didInitFilterResetRef.current) {
+      didInitFilterResetRef.current = true;
+      return;
+    }
     setCurrentPage(1);
   }, [
     searchQuery,
@@ -435,10 +488,32 @@ function InvoicesListContent() {
   ]);
 
   const totalPages = Math.ceil(filteredInvoices.length / rowsPerPage) || 1;
+  const safePage = Math.min(currentPage, totalPages);
   const paginatedInvoices = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
+    const start = (safePage - 1) * rowsPerPage;
     return filteredInvoices.slice(start, start + rowsPerPage);
-  }, [filteredInvoices, currentPage, rowsPerPage]);
+  }, [filteredInvoices, safePage, rowsPerPage]);
+
+  // Restore saved `#clario-main-scroll` scrollTop once list rows render
+  useEffect(() => {
+    if (isLoading || paginatedInvoices.length === 0) return;
+    const saved = pendingScrollRef.current;
+    if (saved === null) return;
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      const el = document.getElementById('clario-main-scroll');
+      if (el) {
+        el.scrollTop = saved;
+      }
+      pendingScrollRef.current = null;
+      clearListScroll(currentInvoicesListKey);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isLoading, paginatedInvoices.length, currentInvoicesListKey]);
 
   // Mark as sent handlers
   const handleOpenMarkSent = (inv: InvoiceSummary) => {
@@ -888,6 +963,7 @@ function InvoicesListContent() {
                             <Link
                               href={`/invoices/${inv.id}?from=${encodeURIComponent(currentPathWithQuery)}`}
                               prefetch={false}
+                              onClick={handleSaveListScroll}
                               className="text-[14px] leading-[20px] font-medium text-gray-900 dark:text-white tabular-nums no-underline transition-colors"
                             >
                               {inv.invoice_number}
@@ -969,6 +1045,7 @@ function InvoicesListContent() {
                                   <Link
                                     href={`/invoices/${inv.id}?from=${encodeURIComponent(currentPathWithQuery)}`}
                                     prefetch={false}
+                                    onClick={handleSaveListScroll}
                                     className="flex items-center gap-2.5 whitespace-nowrap py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
                                   >
                                     <Eye className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
@@ -981,8 +1058,9 @@ function InvoicesListContent() {
                                 {inv.status !== 'void' && (
                                   <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
                                     <Link
-                                      href={`/invoices/${inv.id}/edit?from=${encodeURIComponent(currentPathWithQuery)}`}
+                                      href={`/invoices/${inv.id}/edit?from=${encodeURIComponent(currentPathWithQuery)}&origin=list`}
                                       prefetch={false}
+                                      onClick={handleSaveListScroll}
                                       className="flex items-center gap-2.5 whitespace-nowrap py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
                                     >
                                       <Pencil className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
@@ -1066,6 +1144,7 @@ function InvoicesListContent() {
                         <Link
                           href={`/invoices/${inv.id}?from=${encodeURIComponent(currentPathWithQuery)}`}
                           prefetch={false}
+                          onClick={handleSaveListScroll}
                           className="min-w-0 no-underline group block"
                         >
                           <span className="block text-[14px] leading-[20px] font-medium text-gray-900 dark:text-white tabular-nums">
@@ -1105,8 +1184,9 @@ function InvoicesListContent() {
                               {inv.status !== 'void' && (
                                 <DropdownMenuItem asChild className="text-[13px] leading-none font-medium text-gray-800 dark:text-zinc-200">
                                   <Link
-                                    href={`/invoices/${inv.id}/edit?from=${encodeURIComponent(currentPathWithQuery)}`}
+                                    href={`/invoices/${inv.id}/edit?from=${encodeURIComponent(currentPathWithQuery)}&origin=list`}
                                     prefetch={false}
+                                    onClick={handleSaveListScroll}
                                     className="flex items-center gap-2.5 whitespace-nowrap py-2.5 sm:py-2 px-3.5 sm:px-3 rounded-lg w-full text-left no-underline cursor-pointer hover:bg-gray-100 dark:hover:bg-[#222226]"
                                   >
                                     <Pencil className="h-[15px] w-[15px] text-gray-800 dark:text-zinc-200 shrink-0" strokeWidth={2} />
@@ -1196,7 +1276,8 @@ function InvoicesListContent() {
 
               {/* Pagination Footer Bar */}
               {filteredInvoices.length > 0 && (
-                <div className="-mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <>
+                  <div className="hidden md:flex -mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 items-center justify-between gap-4">
                   {/* Left: Show rows per page */}
                   <div className="flex items-center gap-2 text-[13px] text-gray-600 dark:text-zinc-400">
                     <span>Show</span>
@@ -1281,6 +1362,34 @@ function InvoicesListContent() {
                     </button>
                   </div>
                 </div>
+
+                  {/* Mobile Compact Single-Row Pagination Footer (flex md:hidden) */}
+                  <div className="flex md:hidden items-center justify-between gap-3 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 pb-[env(safe-area-inset-bottom)]">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      disabled={safePage <= 1}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
+                      <span>Previous</span>
+                    </button>
+
+                    <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+                      Page {safePage} of {totalPages}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      disabled={safePage >= totalPages}
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+                    </button>
+                  </div>
+                </>
               )}
             </>
           ) : (

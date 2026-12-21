@@ -68,10 +68,12 @@
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
+    color-scheme: light;
     background-color: #ffffff;
   }
   html.dark,
   html.dark body {
+    color-scheme: dark;
     background-color: #09090b;
   }
   body {

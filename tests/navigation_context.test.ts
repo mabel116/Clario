@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   resolveInvoiceBackLink,
+  resolveEditInvoiceBackLink,
   resolveInvoicesListNavigation,
   buildClientDrawerInvoiceHref,
   resolveActiveNav,
@@ -78,6 +79,25 @@ describe('Contextual Breadcrumb Navigation & Drawer Retention', () => {
       expect(result).toEqual({
         backLinkHref: '/payments',
         backLinkLabel: '← Back to Payments'
+      });
+    });
+
+    it('returns to payment details drawer when from targets /payments with paymentId', () => {
+      const result = resolveInvoiceBackLink('/payments?paymentId=pmt-123&page=2');
+      expect(result).toEqual({
+        backLinkHref: '/payments?paymentId=pmt-123&page=2',
+        backLinkLabel: '← Back to Payment Details'
+      });
+    });
+
+    it('rejects external and protocol-relative from URLs safely', () => {
+      expect(resolveInvoiceBackLink('https://evil.com/payments')).toEqual({
+        backLinkHref: '/invoices',
+        backLinkLabel: '← Back to Invoices'
+      });
+      expect(resolveInvoiceBackLink('//evil.com/clients')).toEqual({
+        backLinkHref: '/invoices',
+        backLinkLabel: '← Back to Invoices'
       });
     });
 
@@ -227,6 +247,11 @@ describe('Contextual Breadcrumb Navigation & Drawer Retention', () => {
       expect(resolveActiveNav('/invoices/inv-123', sp)).toBe('payments');
     });
 
+    it('returns payments when viewing invoice detail originating from payment details drawer', () => {
+      const sp = `from=${encodeURIComponent('/payments?paymentId=abc&page=2')}`;
+      expect(resolveActiveNav('/invoices/inv-123', sp)).toBe('payments');
+    });
+
     it('returns invoices when viewing invoice detail directly without from parameter (cold boot)', () => {
       expect(resolveActiveNav('/invoices/inv-123', '')).toBe('invoices');
     });
@@ -291,6 +316,69 @@ describe('Contextual Breadcrumb Navigation & Drawer Retention', () => {
     it('returns empty string when param is empty and pathname does not contain the target segment', () => {
       const result = resolveRouteParam(undefined, 'clients', '/settings');
       expect(result).toBe('');
+    });
+  });
+
+  describe('resolveEditInvoiceBackLink (Origin-Aware Edit Invoice Return)', () => {
+    it('returns straight to /invoices list with query params when origin is list', () => {
+      expect(
+        resolveEditInvoiceBackLink({
+          invoiceId: 'inv-1',
+          fromParam: '/invoices?page=2&status=sent',
+          origin: 'list'
+        })
+      ).toEqual({
+        backLinkHref: '/invoices?page=2&status=sent',
+        backLinkLabel: '← Back to Invoices'
+      });
+    });
+
+    it('returns to /invoices/[id] forwarding safe fromParam when launched from Invoice Details', () => {
+      expect(
+        resolveEditInvoiceBackLink({
+          invoiceId: 'inv-1',
+          fromParam: '/clients?id=c1',
+          origin: null
+        })
+      ).toEqual({
+        backLinkHref: '/invoices/inv-1?from=%2Fclients%3Fid%3Dc1',
+        backLinkLabel: '← Back to Invoice'
+      });
+    });
+
+    it('falls back safely when fromParam is missing or external/protocol-relative', () => {
+      expect(
+        resolveEditInvoiceBackLink({
+          invoiceId: 'inv-1',
+          fromParam: 'https://evil.com/phish',
+          origin: null
+        })
+      ).toEqual({
+        backLinkHref: '/invoices/inv-1',
+        backLinkLabel: '← Back to Invoice'
+      });
+
+      expect(
+        resolveEditInvoiceBackLink({
+          invoiceId: 'inv-1',
+          fromParam: '//evil.com/invoices',
+          origin: 'list'
+        })
+      ).toEqual({
+        backLinkHref: '/invoices',
+        backLinkLabel: '← Back to Invoices'
+      });
+
+      expect(
+        resolveEditInvoiceBackLink({
+          invoiceId: 'inv-1',
+          fromParam: null,
+          origin: 'list'
+        })
+      ).toEqual({
+        backLinkHref: '/invoices',
+        backLinkLabel: '← Back to Invoices'
+      });
     });
   });
 });

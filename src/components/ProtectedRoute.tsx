@@ -5,13 +5,18 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth/provider';
 import { useRouter } from 'next/navigation';
 
+// Module-level flag so SSR & initial hydration match cleanly, while subsequent client-side
+// route switches skip the blank full-screen loading div when auth is already resolved.
+let hasClientHydrated = false;
+
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
+  const [isMounted, setIsMounted] = useState(hasClientHydrated);
   const [showIndicator, setShowIndicator] = useState(false);
 
   useEffect(() => {
+    hasClientHydrated = true;
     setIsMounted(true);
     const timer = setTimeout(() => setShowIndicator(true), 200);
     return () => clearTimeout(timer);

@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useAuth } from '../lib/auth/provider';
 import { resolveActiveNav, NavItem } from '../lib/navigation';
+import { buildListScrollKey, clearListScroll } from '../lib/scroll-restoration';
 import {
   Home,
   FileText,
@@ -116,6 +117,7 @@ function PrimaryNavigationLinks() {
             key={item.name}
             href={item.href}
             prefetch={false}
+            onClick={() => clearListScroll(buildListScrollKey(item.href, ''))}
             className={cn(
               'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
               isActive
@@ -155,6 +157,7 @@ function PrimaryNavigationLinksFallback() {
             key={item.name}
             href={item.href}
             prefetch={false}
+            onClick={() => clearListScroll(buildListScrollKey(item.href, ''))}
             className={cn(
               'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
               isActive
@@ -243,7 +246,10 @@ function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
             key={item.name}
             href={item.href}
             prefetch={false}
-            onClick={onItemClick}
+            onClick={() => {
+              clearListScroll(buildListScrollKey(item.href, ''));
+              onItemClick();
+            }}
             className={cn(
               'flex items-center gap-3 h-10 px-3.5 rounded-xl text-base transition-colors tap-target',
               isActive
@@ -283,7 +289,10 @@ function MobileNavLinksFallback({ onItemClick }: { onItemClick: () => void }) {
             key={item.name}
             href={item.href}
             prefetch={false}
-            onClick={onItemClick}
+            onClick={() => {
+              clearListScroll(buildListScrollKey(item.href, ''));
+              onItemClick();
+            }}
             className={cn(
               'flex items-center gap-3 h-10 px-3.5 rounded-xl text-base transition-colors tap-target',
               isActive
@@ -553,7 +562,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Column with Top Global Header */}
       <div className="flex-1 flex flex-col min-w-0 h-dvh overflow-hidden">
         {/* Top Global Header */}
-        <header className="h-16 shrink-0 border-b border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#09090b] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 transition-colors touch-none select-none">
+        <header className="h-16 shrink-0 border-b border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#09090b] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 touch-none select-none">
           {/* Left: Hamburger Menu (Mobile) & Breadcrumb Context */}
           <div className="flex items-center gap-3">
             <Button
@@ -616,7 +625,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="clario-main-scroll"
           className={cn(
-            'flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-white dark:bg-[#09090b] text-gray-900 dark:text-white transition-colors',
+            'flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-white dark:bg-[#09090b] text-gray-900 dark:text-white',
             isFlushInvoiceRoute ? 'p-0' : 'p-4 sm:p-6 lg:p-8'
           )}
         >
