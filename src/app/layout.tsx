@@ -5,6 +5,7 @@ import { AuthProvider } from "../lib/auth/provider";
 import { PowerSyncProvider } from "../lib/sync/provider";
 import { PWARegistration } from "../components/PWARegistration";
 import { ToastProvider } from "../components/Toast";
+import { ThemeStatusBarSync } from "../components/ThemeStatusBarSync";
 
 export const metadata: Metadata = {
   title: "Clario — Offline-First Freelance Workspace",
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#ffffff',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -40,12 +44,25 @@ export default function RootLayout({
                 try {
                   var stored = localStorage.getItem('clario_theme') || localStorage.getItem('theme');
                   var isDark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                  var color = isDark ? '#09090b' : '#ffffff';
                   if (isDark) {
                     document.documentElement.classList.add('dark');
-                    document.documentElement.style.backgroundColor = '#09090b';
                   } else {
                     document.documentElement.classList.remove('dark');
-                    document.documentElement.style.backgroundColor = '#ffffff';
+                  }
+                  document.documentElement.style.backgroundColor = color;
+                  var metas = document.querySelectorAll('meta[name="theme-color"]');
+                  if (metas.length === 0) {
+                    var meta = document.createElement('meta');
+                    meta.setAttribute('name', 'theme-color');
+                    meta.setAttribute('content', color);
+                    document.head.appendChild(meta);
+                  } else {
+                    metas[0].removeAttribute('media');
+                    metas[0].setAttribute('content', color);
+                    for (var i = 1; i < metas.length; i++) {
+                      if (metas[i].parentNode) metas[i].parentNode.removeChild(metas[i]);
+                    }
                   }
                 } catch (e) {}
               })();
@@ -61,6 +78,7 @@ export default function RootLayout({
           storageKey="clario_theme"
           disableTransitionOnChange
         >
+          <ThemeStatusBarSync />
           <AuthProvider>
             <PowerSyncProvider>
               <ToastProvider>
