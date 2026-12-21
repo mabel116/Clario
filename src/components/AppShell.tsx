@@ -231,7 +231,13 @@ function SettingsSidebarLinkFallback() {
   );
 }
 
-function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
+function MobileNavLinks({
+  pendingNavHref,
+  onNavigate,
+}: {
+  pendingNavHref: string | null;
+  onNavigate: (href: string, currentPathname: string) => void;
+}) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const activeNav = resolveActiveNav(pathname, searchParams?.toString() || '');
@@ -240,6 +246,7 @@ function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
     <nav className="space-y-1.5">
       {allMobileNavItems.map((item) => {
         const isActive = item.id === activeNav;
+        const isPending = pendingNavHref === item.href;
         const Icon = item.icon;
         return (
           <Link
@@ -248,12 +255,14 @@ function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
             prefetch={false}
             onClick={() => {
               clearListScroll(buildListScrollKey(item.href, ''));
-              onItemClick();
+              onNavigate(item.href, pathname);
             }}
             className={cn(
               'flex items-center gap-3 h-10 px-3.5 rounded-xl text-base transition-colors tap-target',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
+                : isPending
+                ? 'bg-gray-100 text-gray-900 font-medium dark:bg-[#1c1c21] dark:text-white'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
             )}
             aria-current={isActive ? 'page' : undefined}
@@ -263,6 +272,8 @@ function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
                 'h-4 w-4 shrink-0 transition-colors',
                 isActive
                   ? 'text-white'
+                  : isPending
+                  ? 'text-gray-900 dark:text-white'
                   : 'text-gray-400 dark:text-zinc-500 group-hover:text-gray-700 dark:group-hover:text-zinc-300'
               )}
               strokeWidth={2}
@@ -275,7 +286,13 @@ function MobileNavLinks({ onItemClick }: { onItemClick: () => void }) {
   );
 }
 
-function MobileNavLinksFallback({ onItemClick }: { onItemClick: () => void }) {
+function MobileNavLinksFallback({
+  pendingNavHref,
+  onNavigate,
+}: {
+  pendingNavHref: string | null;
+  onNavigate: (href: string, currentPathname: string) => void;
+}) {
   const pathname = usePathname() || '/';
   const activeNav = resolveActiveNav(pathname, '');
 
@@ -283,6 +300,7 @@ function MobileNavLinksFallback({ onItemClick }: { onItemClick: () => void }) {
     <nav className="space-y-1.5">
       {allMobileNavItems.map((item) => {
         const isActive = item.id === activeNav;
+        const isPending = pendingNavHref === item.href;
         const Icon = item.icon;
         return (
           <Link
@@ -291,12 +309,14 @@ function MobileNavLinksFallback({ onItemClick }: { onItemClick: () => void }) {
             prefetch={false}
             onClick={() => {
               clearListScroll(buildListScrollKey(item.href, ''));
-              onItemClick();
+              onNavigate(item.href, pathname);
             }}
             className={cn(
               'flex items-center gap-3 h-10 px-3.5 rounded-xl text-base transition-colors tap-target',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
+                : isPending
+                ? 'bg-gray-100 text-gray-900 font-medium dark:bg-[#1c1c21] dark:text-white'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
             )}
           >
@@ -305,6 +325,8 @@ function MobileNavLinksFallback({ onItemClick }: { onItemClick: () => void }) {
                 'h-4 w-4 shrink-0 transition-colors',
                 isActive
                   ? 'text-white'
+                  : isPending
+                  ? 'text-gray-900 dark:text-white'
                   : 'text-gray-400 dark:text-zinc-500 group-hover:text-gray-700 dark:group-hover:text-zinc-300'
               )}
               strokeWidth={2}
@@ -456,9 +478,35 @@ function HeaderTitleFallback() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
   const { resolvedTheme } = useTheme();
   const pathname = usePathname() || '';
   const isFlushInvoiceRoute = pathname.startsWith('/invoices/') && pathname !== '/invoices';
+
+  // Close mobile drawer only after the target route mounts so the outgoing page isn't exposed mid-transition
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setPendingNavHref(null);
+  }, [pathname]);
+
+  // Safety fallback: clear pending state and close drawer if a transition stalls or cancels offline
+  useEffect(() => {
+    if (!pendingNavHref) return;
+    const timer = window.setTimeout(() => {
+      setPendingNavHref(null);
+      setMobileMenuOpen(false);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [pendingNavHref]);
+
+  const handleMobileNavigate = (href: string, currentPathname: string) => {
+    if (href === currentPathname) {
+      setPendingNavHref(null);
+      setMobileMenuOpen(false);
+      return;
+    }
+    setPendingNavHref(href);
+  };
 
   // Sync theme-color meta tag with active theme for installed PWAs
   useEffect(() => {
@@ -674,8 +722,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <Suspense fallback={<MobileNavLinksFallback onItemClick={() => setMobileMenuOpen(false)} />}>
-                <MobileNavLinks onItemClick={() => setMobileMenuOpen(false)} />
+              <Suspense
+                fallback={
+                  <MobileNavLinksFallback
+                    pendingNavHref={pendingNavHref}
+                    onNavigate={handleMobileNavigate}
+                  />
+                }
+              >
+                <MobileNavLinks
+                  pendingNavHref={pendingNavHref}
+                  onNavigate={handleMobileNavigate}
+                />
               </Suspense>
             </div>
 

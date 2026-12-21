@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../supabase';
 import { AuthActions, getCachedLocalSession } from './client';
+import { setQueryCacheUser, clearQueryCache } from '../data/hooks';
 import { Session, User } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -17,7 +18,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(() => {
-    return getCachedLocalSession();
+    const cached = getCachedLocalSession();
+    setQueryCacheUser(cached?.user?.id ?? null);
+    return cached;
   });
   const [user, setUser] = useState<User | null>(() => {
     const cached = getCachedLocalSession();
@@ -41,6 +44,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const cached = getCachedLocalSession();
         if (cached) {
           currentSessionRef.current = cached;
+          setQueryCacheUser(cached.user?.id ?? null);
           setSession(cached);
           setUser(cached.user);
           setIsLoading(false);
@@ -55,6 +59,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const initialSession = data?.session;
         if (initialSession) {
           currentSessionRef.current = initialSession;
+          setQueryCacheUser(initialSession.user?.id ?? null);
           setSession(initialSession);
           setUser(initialSession.user);
         } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -62,6 +67,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const cached = currentSessionRef.current || getCachedLocalSession();
           if (cached) {
             currentSessionRef.current = cached;
+            setQueryCacheUser(cached.user?.id ?? null);
             setSession(cached);
             setUser(cached.user);
           }
@@ -73,6 +79,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const cached = currentSessionRef.current || getCachedLocalSession();
         if (cached) {
           currentSessionRef.current = cached;
+          setQueryCacheUser(cached.user?.id ?? null);
           setSession(cached);
           setUser(cached.user);
         } else if (typeof navigator !== 'undefined' && navigator.onLine) {
@@ -103,6 +110,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (tokenChanged || userChanged) {
             currentSessionRef.current = currentSession;
+            setQueryCacheUser(currentSession.user?.id ?? null);
             setSession(currentSession);
             setUser(currentSession.user ?? null);
           }
@@ -114,17 +122,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         if (tokenChanged || userChanged) {
           currentSessionRef.current = currentSession;
+          setQueryCacheUser(currentSession?.user?.id ?? null);
           setSession(currentSession);
           setUser(currentSession?.user ?? null);
         }
         setIsLoading(false);
       } else if (event === 'SIGNED_OUT') {
         currentSessionRef.current = null;
+        clearQueryCache();
         setSession(null);
         setUser(null);
         setIsLoading(false);
       } else if (event === 'USER_UPDATED') {
         currentSessionRef.current = currentSession;
+        setQueryCacheUser(currentSession?.user?.id ?? null);
         setUser(currentSession?.user ?? null);
       }
     });
@@ -141,6 +152,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (err: any) {
       console.error('Sign out failed:', err);
     } finally {
+      currentSessionRef.current = null;
+      clearQueryCache();
       setSession(null);
       setUser(null);
       setIsLoading(false);

@@ -172,8 +172,24 @@ function ClientsDashboard() {
   const defaultCurrency = profile?.default_currency || 'USD';
 
   // Readiness gate for master list (ADR 036 & ADR 037)
+  // Wait for both clients and allInvoices before rendering financial columns so cards never flash $0.00 / Settled
   const hasClientsData = clients !== undefined && clients.length > 0;
-  const { isLoading, isConfirmedEmpty } = useDataReady(hasClientsData, ClientRepo.isEmpty);
+  const isFinancialsReady = allInvoices !== undefined;
+  const { isLoading: isClientsLoading, isConfirmedEmpty } = useDataReady(hasClientsData, ClientRepo.isEmpty);
+  const isLoading = isClientsLoading || (hasClientsData && !isFinancialsReady);
+
+  // 75ms Skeleton Deferral (ADR 036 Zero-CLS)
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  useEffect(() => {
+    if (!isLoading) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setShowSkeleton(true);
+    }, 75);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   // Synchronize selection state if URL search params change externally
   useEffect(() => {
@@ -503,7 +519,11 @@ function ClientsDashboard() {
       </div>
 
       {isLoading ? (
-        <ClientsTableSkeleton />
+        showSkeleton ? (
+          <ClientsTableSkeleton />
+        ) : (
+          <div className="min-h-[400px] opacity-0" aria-busy="true" />
+        )
       ) : isConfirmedEmpty === true && (!clients || clients.length === 0) ? (
         <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-12 text-center space-y-4">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] text-gray-500 dark:text-zinc-400">

@@ -12,16 +12,79 @@ import { getDashboardSnapshot, saveDashboardSnapshot, clearDashboardSnapshot, Da
 import { getAuthSession } from '../auth/client';
 import { db } from '../sync/db';
 
-// Generic LiveQuery React subscriber hook
-function useLiveQuery<T>(liveQuery: LiveQuery<T> | null | undefined, name?: string): { data: T | undefined; isLoading: boolean } {
-  const [data, setData] = useState<T | undefined>(() => (liveQuery ? liveQuery.getValue() : undefined));
-  const [isLoading, setIsLoading] = useState<boolean>(() => (liveQuery ? liveQuery.getValue() === undefined : false));
-  const [prevQuery, setPrevQuery] = useState(liveQuery);
+// ============================================================================
+// Per-User In-Memory Query Cache
+// Eliminates blank voids and repeat-visit skeleton flashes during in-app
+// navigation while keeping strict user isolation and live SQLite reconciliation.
+// ============================================================================
+let activeCacheUserId: string | null = null;
+const queryCache = new Map<string, unknown>();
 
-  // Synchronize state immediately on liveQuery instance changes (storing info from previous renders)
-  if (prevQuery !== liveQuery) {
+/**
+ * Bind the in-memory query cache to the currently authenticated user.
+ * Clears all cached entries whenever the active user changes or becomes null.
+ */
+export function setQueryCacheUser(userId: string | null): void {
+  const normalized = userId && userId.trim() ? userId.trim() : null;
+  if (normalized !== activeCacheUserId) {
+    queryCache.clear();
+    activeCacheUserId = normalized;
+  }
+}
+
+/**
+ * Wipe all in-memory cached query results and detach the active user.
+ */
+export function clearQueryCache(): void {
+  queryCache.clear();
+  activeCacheUserId = null;
+}
+
+function normalizeCacheId(id?: string | null): string {
+  const clean = (id || '').trim().split('?')[0].split('#')[0];
+  return clean && clean !== '_shell_' ? clean : '';
+}
+
+export function readQueryCache<T>(cacheKey?: string): T | undefined {
+  if (!cacheKey || !activeCacheUserId) return undefined;
+  return queryCache.has(cacheKey) ? (queryCache.get(cacheKey) as T) : undefined;
+}
+
+export function writeQueryCache<T>(cacheKey: string | undefined, value: T): void {
+  if (!cacheKey || !activeCacheUserId) return;
+  queryCache.set(cacheKey, value);
+}
+
+// Generic LiveQuery React subscriber hook
+function useLiveQuery<T>(
+  liveQuery: LiveQuery<T> | null | undefined,
+  name?: string,
+  cacheKey?: string
+): { data: T | undefined; isLoading: boolean } {
+  const getInitialValue = (
+    query: LiveQuery<T> | null | undefined,
+    key?: string
+  ): T | undefined => {
+    if (!query) return undefined;
+    const liveVal = query.getValue();
+    if (liveVal !== undefined) return liveVal;
+    return readQueryCache<T>(key);
+  };
+
+  const [data, setData] = useState<T | undefined>(() => getInitialValue(liveQuery, cacheKey));
+  const [isLoading, setIsLoading] = useState<boolean>(() => {
+    if (!liveQuery) return false;
+    return getInitialValue(liveQuery, cacheKey) === undefined;
+  });
+  const [prevQuery, setPrevQuery] = useState(liveQuery);
+  const [prevCacheKey, setPrevCacheKey] = useState(cacheKey);
+
+  // Synchronize state immediately on liveQuery instance or cacheKey changes
+  // so switching /invoices/A -> /invoices/B never displays A's cached data.
+  if (prevQuery !== liveQuery || prevCacheKey !== cacheKey) {
     setPrevQuery(liveQuery);
-    const initialVal = liveQuery ? liveQuery.getValue() : undefined;
+    setPrevCacheKey(cacheKey);
+    const initialVal = getInitialValue(liveQuery, cacheKey);
     setData(initialVal);
     setIsLoading(liveQuery ? initialVal === undefined : false);
   }
@@ -36,6 +99,7 @@ function useLiveQuery<T>(liveQuery: LiveQuery<T> | null | undefined, name?: stri
     const unsubscribe = liveQuery.subscribe((newData) => {
       if (!active) return;
       console.log(`🔔 ${label} Data received by hook. Setting isLoading -> false`);
+      writeQueryCache(cacheKey, newData);
       setData(newData);
       setIsLoading(false);
     });
@@ -44,61 +108,73 @@ function useLiveQuery<T>(liveQuery: LiveQuery<T> | null | undefined, name?: stri
       console.log(`🔌 ${label} Unsubscribing`);
       unsubscribe();
     };
-  }, [liveQuery, name]);
+  }, [liveQuery, name, cacheKey]);
 
   return { data, isLoading };
 }
 
 export function useClients(): { data: ClientSummary[] | undefined; isLoading: boolean } {
   const query = useMemo(() => ClientRepo.list(), []);
-  return useLiveQuery(query, 'useClients');
+  return useLiveQuery(query, 'useClients', 'clients');
 }
 
 export function useClient(id?: string | null): { data: ClientDetail | null | undefined; isLoading: boolean } {
-  const query = useMemo(() => (id ? ClientRepo.get(id) : null), [id]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(id);
+  const query = useMemo(() => (cleanId ? ClientRepo.get(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `client:${cleanId}` : undefined;
+  return useLiveQuery(query, 'useClient', cacheKey);
 }
 
 export function useClientLinks(clientId?: string | null): { data: ClientLinkRow[] | undefined; isLoading: boolean } {
-  const query = useMemo(() => (clientId ? ClientLinkRepo.listForClient(clientId) : null), [clientId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(clientId);
+  const query = useMemo(() => (cleanId ? ClientLinkRepo.listForClient(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `clientLinks:${cleanId}` : undefined;
+  return useLiveQuery(query, 'useClientLinks', cacheKey);
 }
 
 export function useInvoice(id?: string | null): { data: InvoiceDetail | null | undefined; isLoading: boolean } {
-  const cleanId = (id || '').trim().split('?')[0].split('#')[0];
-  const query = useMemo(() => (cleanId && cleanId !== '_shell_' ? InvoiceRepo.get(cleanId) : null), [cleanId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(id);
+  const query = useMemo(() => (cleanId ? InvoiceRepo.get(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `invoice:${cleanId}` : undefined;
+  return useLiveQuery(query, 'useInvoice', cacheKey);
 }
 
 export function useCanEditFinancials(invoiceId?: string | null): { data: boolean | undefined; isLoading: boolean } {
-  const cleanId = (invoiceId || '').trim().split('?')[0].split('#')[0];
-  const query = useMemo(() => (cleanId && cleanId !== '_shell_' ? InvoiceRepo.canEditFinancials(cleanId) : null), [cleanId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(invoiceId);
+  const query = useMemo(() => (cleanId ? InvoiceRepo.canEditFinancials(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `canEditFinancials:${cleanId}` : undefined;
+  return useLiveQuery(query, 'useCanEditFinancials', cacheKey);
 }
 
 export function useInvoicesForClient(clientId?: string | null): { data: InvoiceSummary[] | undefined; isLoading: boolean } {
-  const query = useMemo(() => (clientId ? InvoiceRepo.listForClient(clientId) : null), [clientId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(clientId);
+  const query = useMemo(() => (cleanId ? InvoiceRepo.listForClient(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `invoices:client:${cleanId}` : undefined;
+  return useLiveQuery(query, 'useInvoicesForClient', cacheKey);
 }
 
 export function usePaymentsForInvoice(invoiceId?: string | null): { data: PaymentEventRow[] | undefined; isLoading: boolean } {
-  const query = useMemo(() => (invoiceId ? PaymentRepo.listForInvoice(invoiceId) : null), [invoiceId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(invoiceId);
+  const query = useMemo(() => (cleanId ? PaymentRepo.listForInvoice(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `payments:invoice:${cleanId}` : undefined;
+  return useLiveQuery(query, 'usePaymentsForInvoice', cacheKey);
 }
 
 export function usePaymentsForClient(clientId?: string | null): { data: PaymentEventRow[] | undefined; isLoading: boolean } {
-  const query = useMemo(() => (clientId ? PaymentRepo.listForClient(clientId) : null), [clientId]);
-  return useLiveQuery(query);
+  const cleanId = normalizeCacheId(clientId);
+  const query = useMemo(() => (cleanId ? PaymentRepo.listForClient(cleanId) : null), [cleanId]);
+  const cacheKey = cleanId ? `payments:client:${cleanId}` : undefined;
+  return useLiveQuery(query, 'usePaymentsForClient', cacheKey);
 }
 
 export function useAllPayments(): { data: PaymentWithContext[] | undefined; isLoading: boolean } {
   const query = useMemo(() => PaymentRepo.listAll(), []);
-  return useLiveQuery(query, 'useAllPayments');
+  return useLiveQuery(query, 'useAllPayments', 'payments:all');
 }
 
 export function useProfile(): { data: ProfileRow | null | undefined; isLoading: boolean } {
   const query = useMemo(() => ProfileRepo.get(), []);
-  return useLiveQuery(query, 'useProfile');
+  return useLiveQuery(query, 'useProfile', 'profile');
 }
 
 export function useDashboard(periodDays = 30, defaultCurrency = 'USD'): {
@@ -140,7 +216,7 @@ export function useDashboard(periodDays = 30, defaultCurrency = 'USD'): {
   const outstanding = useLiveQuery(outstandingQuery, 'Dashboard.outstanding');
   const earnings = useLiveQuery(earningsQuery, 'Dashboard.earnings');
   const recentPayments = useLiveQuery(recentPaymentsQuery, 'Dashboard.recentPayments');
-  const invoices = useLiveQuery(invoicesQuery, 'Dashboard.invoices');
+  const invoices = useLiveQuery(invoicesQuery, 'Dashboard.invoices', 'invoices');
 
   const isLiveLoading = outstanding.isLoading || earnings.isLoading || recentPayments.isLoading || invoices.isLoading;
 
@@ -225,6 +301,6 @@ export function useDashboard(periodDays = 30, defaultCurrency = 'USD'): {
 
 export function useInvoices(enabled: boolean = true): { data: InvoiceSummary[] | undefined; isLoading: boolean } {
   const query = useMemo(() => (enabled ? InvoiceRepo.listAll() : null), [enabled]);
-  return useLiveQuery(query, 'useInvoices (listAll)');
+  return useLiveQuery(query, 'useInvoices (listAll)', enabled ? 'invoices' : undefined);
 }
 
