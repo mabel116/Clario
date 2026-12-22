@@ -62,8 +62,8 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh w-full bg-white dark:bg-[#09090b] flex items-center justify-center font-sans text-left">
-      <div className="w-full max-w-[1280px] min-h-dvh lg:min-h-[min(100dvh,820px)] lg:max-h-[860px] grid grid-cols-1 lg:grid-cols-[minmax(440px,1.02fr)_1fr]">
+    <div className="h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-none bg-white dark:bg-[#09090b] flex flex-col lg:items-center lg:justify-center font-sans text-left">
+      <div className="w-full max-w-[1280px] my-auto lg:min-h-[min(100dvh,820px)] lg:max-h-[860px] grid grid-cols-1 lg:grid-cols-[minmax(440px,1.02fr)_1fr]">
         {/* Left Hero Panel (Desktop) */}
         <aside className="hidden lg:flex p-4 xl:p-5 min-w-0">
           <div className="w-full rounded-[24px] bg-[#2563EB] p-9 xl:p-11 flex flex-col justify-between text-white shadow-none">
@@ -166,10 +166,10 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Right Form Column */}
-        <main className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-12 xl:px-16 min-w-0">
+        <main className="flex flex-col justify-center px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-10 lg:py-8 lg:px-12 xl:px-16 min-w-0">
           <div className="w-full max-w-[392px] mx-auto">
             {/* Mobile Brand Header */}
-            <div className="lg:hidden mb-8">
+            <div className="lg:hidden mb-6 sm:mb-8">
               <Link
                 href="/sign-in"
                 prefetch={false}

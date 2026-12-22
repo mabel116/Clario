@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clario-cache-vDI7BYQRJpmF-uMoIA7Yu3';
+const CACHE_NAME = 'clario-cache-vVaLgZ37R4GCqTKuEcY-D_';
 const CORE_ROUTES = [
   '/',
   '/onboarding',
@@ -34,8 +34,8 @@ const PRECACHE_URLS = [
   '/@powersync/wa-sqlite-async-CM6BmfRh.js',
   '/@powersync/websockets-Q8W_lerF.js',
   '/@powersync/worker.js',
-  '/_next/static/DI7BYQRJpmF-uMoIA7Yu3/_buildManifest.js',
-  '/_next/static/DI7BYQRJpmF-uMoIA7Yu3/_ssgManifest.js',
+  '/_next/static/VaLgZ37R4GCqTKuEcY-D_/_buildManifest.js',
+  '/_next/static/VaLgZ37R4GCqTKuEcY-D_/_ssgManifest.js',
   '/_next/static/chunks/11390db7.c696782f2ce29acd.js',
   '/_next/static/chunks/1255-57ed0c74e155ba3a.js',
   '/_next/static/chunks/1482.df8b7bca3f9d15b2.js',
@@ -43,7 +43,7 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/1792-a9752ee6b1eedc7c.js',
   '/_next/static/chunks/2063.681fcc77c2708ee4.js',
   '/_next/static/chunks/2619-024c323f8ca0f6aa.js',
-  '/_next/static/chunks/3856-1582156e9425ef6d.js',
+  '/_next/static/chunks/3856-9d1dbd2897a27cca.js',
   '/_next/static/chunks/3954.4ea064498801d46e.js',
   '/_next/static/chunks/4444.02e4cb8a3d825558.js',
   '/_next/static/chunks/44530001-306c91269327025e.js',
@@ -105,7 +105,7 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/pages/_error-d5437e6632e42397.js',
   '/_next/static/chunks/polyfills-42372ed130431b0a.js',
   '/_next/static/chunks/webpack-259efb45f195245b.js',
-  '/_next/static/css/cea8f46df29ffc7a.css',
+  '/_next/static/css/579a79097628a1e4.css',
   '/_next/static/media/31196add5d842fc9-s.woff2',
   '/_next/static/media/9efe23a293af3a98-s.p.woff2',
   '/_next/static/media/mc-wa-sqlite-async.e27ab1ed.wasm',
