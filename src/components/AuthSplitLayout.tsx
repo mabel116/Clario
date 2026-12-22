@@ -56,15 +56,11 @@ function isTextInput(el: Element | null): boolean {
 export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
-  const [isInputFocused, setIsInputFocused] = useState(false);
-  const [isOverflowing, setIsOverflowing] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusedInside, setIsFocusedInside] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [timerResetKey, setTimerResetKey] = useState(0);
-
-  const canScroll = isInputFocused || isOverflowing;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -86,23 +82,31 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const measureOverflow = (): boolean => {
-      const overflows = inner.getBoundingClientRect().height > outer.clientHeight + 1;
-      setIsOverflowing(overflows);
-      return overflows;
-    };
+    const contentOverflows = (): boolean =>
+      inner.getBoundingClientRect().height > outer.clientHeight + 1;
 
     const resetScrollIfFits = () => {
       window.scrollTo(0, 0);
-      if (!measureOverflow()) {
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (!contentOverflows()) {
         outer.scrollTop = 0;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (window.innerWidth >= 1024) return;
+      if (e.touches.length > 1) return;
+      if (isTextInput(document.activeElement) || isTextInput(e.target as Element | null)) return;
+      if (contentOverflows()) return;
+      if (e.cancelable) {
+        e.preventDefault();
       }
     };
 
     const handleFocusIn = (e: FocusEvent) => {
       if (!isTextInput(e.target as Element | null)) return;
       clearPendingTimers();
-      setIsInputFocused(true);
     };
 
     const handleFocusOut = () => {
@@ -110,7 +114,6 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       blurTimer = window.setTimeout(() => {
         blurTimer = null;
         if (!isTextInput(document.activeElement)) {
-          setIsInputFocused(false);
           resetScrollIfFits();
         }
       }, 150);
@@ -122,40 +125,22 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       }, 380);
     };
 
-    const handleWindowResize = () => {
-      measureOverflow();
-    };
-
     const handleVisualViewportResize = () => {
       if (!isTextInput(document.activeElement)) {
         resetScrollIfFits();
-      } else {
-        measureOverflow();
       }
     };
 
-    measureOverflow();
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => {
-        measureOverflow();
-      });
-      observer.observe(outer);
-      observer.observe(inner);
-    }
-
+    outer.addEventListener('touchmove', handleTouchMove, { passive: false });
     outer.addEventListener('focusin', handleFocusIn);
     outer.addEventListener('focusout', handleFocusOut);
-    window.addEventListener('resize', handleWindowResize);
     window.visualViewport?.addEventListener('resize', handleVisualViewportResize);
 
     return () => {
       clearPendingTimers();
-      observer?.disconnect();
+      outer.removeEventListener('touchmove', handleTouchMove);
       outer.removeEventListener('focusin', handleFocusIn);
       outer.removeEventListener('focusout', handleFocusOut);
-      window.removeEventListener('resize', handleWindowResize);
       window.visualViewport?.removeEventListener('resize', handleVisualViewportResize);
     };
   }, []);
@@ -188,10 +173,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={outerRef}
-      className={cn(
-        'fixed inset-0 w-full overflow-x-hidden overscroll-none bg-white dark:bg-[#09090b] flex flex-col lg:items-center lg:justify-center font-sans text-left',
-        canScroll ? 'overflow-y-auto' : 'overflow-y-hidden lg:overflow-y-auto'
-      )}
+      className="fixed inset-0 w-full overflow-y-auto overflow-x-hidden overscroll-none max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden bg-white dark:bg-[#09090b] flex flex-col lg:items-center lg:justify-center font-sans text-left"
     >
       <div
         ref={innerRef}
