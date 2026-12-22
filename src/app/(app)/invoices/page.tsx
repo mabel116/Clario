@@ -229,7 +229,7 @@ function InvoicesListContent() {
   const { data: profile } = useProfile();
 
   const hasInvoicesData = invoices !== undefined && invoices.length > 0;
-  const { isLoading, isConfirmedEmpty } = useDataReady(hasInvoicesData, InvoiceRepo.isEmpty);
+  const { isLoading } = useDataReady(hasInvoicesData, InvoiceRepo.isEmpty, 'invoices');
 
   // 75ms Skeleton Deferral (ADR 036 Zero-CLS)
   const [showSkeleton, setShowSkeleton] = useState(false);
@@ -651,7 +651,10 @@ function InvoicesListContent() {
   };
 
   const isTrueEmptyInvoices =
-    !isLoading && isConfirmedEmpty === true && (!invoices || invoices.length === 0) && !hasActiveFilters;
+    !isLoading && (!invoices || invoices.length === 0) && !hasActiveFilters;
+
+  const showInvoicesChrome =
+    !isLoading && invoices !== undefined && (invoices.length > 0 || hasActiveFilters);
 
   return (
     <div className="space-y-6 font-sans text-left pb-12">
@@ -683,7 +686,7 @@ function InvoicesListContent() {
           </p>
         </div>
 
-        {!isTrueEmptyInvoices && (
+        {showInvoicesChrome && (
           <div>
             <Link
               href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
@@ -726,7 +729,8 @@ function InvoicesListContent() {
       ) : (
         <>
           {/* Standalone Filter Bar */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          {showInvoicesChrome && (
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             {/* Search Input */}
             <div className="relative w-full lg:max-w-[380px]">
               <Search
@@ -898,6 +902,7 @@ function InvoicesListContent() {
               )}
             </div>
           </div>
+          )}
 
           {filteredInvoices.length > 0 ? (
             <>

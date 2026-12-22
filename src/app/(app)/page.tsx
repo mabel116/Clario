@@ -75,7 +75,7 @@ function DashboardView() {
   const hasProvenData = hasCachedData || (clients !== undefined && clients.length > 0) || allInvoices.length > 0;
 
   // 2. Lifted deterministic readiness gate (ADR 036)
-  const { isLoading, isConfirmedEmpty } = useDataReady(hasProvenData, DashboardRepo.isAccountEmpty);
+  const { isLoading, isConfirmedEmpty } = useDataReady(hasProvenData, DashboardRepo.isAccountEmpty, 'dashboard');
 
   // 3. First-run onboarding: ONLY true if SQLite explicitly confirmed 0 rows on disk
   const isFirstRun = isConfirmedEmpty === true;

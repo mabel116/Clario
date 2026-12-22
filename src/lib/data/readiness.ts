@@ -4,46 +4,92 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../auth/provider';
 import { useSyncStatus } from '../sync/hooks';
 
+const confirmedEmptyCache = new Set<string>();
+
+/**
+ * Clears the session-scoped confirmed-empty readiness cache.
+ * Exposed for tests and defensive reset scenarios.
+ */
+export function clearConfirmedEmptyCache(): void {
+  confirmedEmptyCache.clear();
+}
+
 /**
  * Shared deterministic readiness gate for Clario views.
  * Conforms to ADR 036.
  *
  * @param hasLocalData Boolean indicating if the calling screen already has active live records in React state (e.g. `clients.length > 0` or `isCached`)
  * @param checkEmpty Async callback performing a deterministic one-shot direct read against local SQLite (e.g. `ClientRepo.isEmpty` or `DashboardRepo.isAccountEmpty`)
- * @returns { isDataReady: boolean; isLoading: boolean }
+ * @param emptyCacheKey Optional route/view key for session-scoped confirmed-empty memoization (namespaced by `user.id`). Only caches `true` once `hasSynced === true`.
+ * @returns { isDataReady: boolean; isLoading: boolean; isConfirmedEmpty: boolean | null }
  */
 export function useDataReady(
   hasLocalData: boolean,
-  checkEmpty: () => Promise<boolean>
+  checkEmpty: () => Promise<boolean>,
+  emptyCacheKey?: string
 ): { isDataReady: boolean; isLoading: boolean; isConfirmedEmpty: boolean | null } {
   const { user } = useAuth();
   const { hasSynced } = useSyncStatus();
-  const [isConfirmedEmpty, setIsConfirmedEmpty] = useState<boolean | null>(null);
+  const [confirmedEmptyState, setConfirmedEmptyState] = useState<{
+    userId: string | undefined;
+    value: boolean | null;
+  }>({ userId: user?.id, value: null });
 
-  // Reset check if authenticated user changes in the same browser session
+  const scopedKey = emptyCacheKey && user?.id ? `${user.id}:${emptyCacheKey}` : null;
+  const isConfirmedEmpty =
+    confirmedEmptyState.userId === user?.id ? confirmedEmptyState.value : null;
+
+  // Latch: once ready, never re-arm the loading skeleton during live background query updates
+  const hasLoadedRef = useRef(false);
+  const prevUserIdRef = useRef<string | undefined>(user?.id);
+  if (prevUserIdRef.current !== user?.id) {
+    prevUserIdRef.current = user?.id;
+    hasLoadedRef.current = false;
+  }
+
+  // Reset check and re-arm latch if authenticated user changes in the same browser session
   useEffect(() => {
-    setIsConfirmedEmpty(null);
+    setConfirmedEmptyState({ userId: user?.id, value: null });
+    hasLoadedRef.current = false;
   }, [user?.id]);
+
+  // Self-healing invalidation: if proven local data exists/arrives, drop any cached empty entry
+  useEffect(() => {
+    if (hasLocalData && scopedKey && confirmedEmptyCache.has(scopedKey)) {
+      confirmedEmptyCache.delete(scopedKey);
+    }
+  }, [hasLocalData, scopedKey]);
+
+  const isCachedEmpty = Boolean(scopedKey && !hasLocalData && confirmedEmptyCache.has(scopedKey));
+  const effectiveConfirmedEmpty =
+    isConfirmedEmpty !== null ? isConfirmedEmpty : isCachedEmpty ? true : null;
 
   useEffect(() => {
     // Only check SQLite when we don't already have proven data in React state,
     // and we haven't already confirmed empty state.
-    if (!hasLocalData && isConfirmedEmpty === null) {
+    if (!hasLocalData && effectiveConfirmedEmpty === null) {
       let active = true;
+      const activeUserId = user?.id;
       checkEmpty()
         .then((isEmpty) => {
           if (!active) return;
           if (isEmpty === false) {
+            if (scopedKey) {
+              confirmedEmptyCache.delete(scopedKey);
+            }
             // Local disk confirmed has data! Holds skeleton until live queries emit rows,
             // never waits for network hasSynced.
-            setIsConfirmedEmpty(false);
+            setConfirmedEmptyState({ userId: activeUserId, value: false });
           } else if (isEmpty === true) {
             // Local disk is currently 0.
             // If hasSynced is true, initial network sync finished, so 0 on disk means genuinely empty!
             // If hasSynced is false, network download is still in flight, so leave isConfirmedEmpty as null
             // (holding skeleton) until hasSynced transitions to true.
             if (hasSynced) {
-              setIsConfirmedEmpty(true);
+              if (scopedKey && !hasLocalData) {
+                confirmedEmptyCache.add(scopedKey);
+              }
+              setConfirmedEmptyState({ userId: activeUserId, value: true });
             }
           }
         })
@@ -55,16 +101,14 @@ export function useDataReady(
         active = false;
       };
     }
-  }, [hasSynced, hasLocalData, isConfirmedEmpty, checkEmpty]);
+  }, [hasSynced, hasLocalData, effectiveConfirmedEmpty, checkEmpty, scopedKey, user?.id]);
 
   // Asymmetric gate (ADR 036):
-  // - Confirmed empty (isConfirmedEmpty === true) -> unblocks immediately
-  // - Confirmed has data (isConfirmedEmpty === false) -> holds skeleton until live queries land (hasLocalData === true)
-  // - Pending (isConfirmedEmpty === null) -> holds skeleton unless hasLocalData is already true
-  const isDataReady = hasLocalData || isConfirmedEmpty === true;
+  // - Confirmed empty (effectiveConfirmedEmpty === true) -> unblocks immediately
+  // - Confirmed has data (effectiveConfirmedEmpty === false) -> holds skeleton until live queries land (hasLocalData === true)
+  // - Pending (effectiveConfirmedEmpty === null) -> holds skeleton unless hasLocalData is already true
+  const isDataReady = hasLocalData || effectiveConfirmedEmpty === true;
 
-  // Latch: once ready, never re-arm the loading skeleton during live background query updates
-  const hasLoadedRef = useRef(false);
   if (isDataReady) {
     hasLoadedRef.current = true;
   }
@@ -72,7 +116,7 @@ export function useDataReady(
   return {
     isDataReady,
     isLoading: !hasLoadedRef.current,
-    isConfirmedEmpty,
+    isConfirmedEmpty: effectiveConfirmedEmpty,
   };
 }
 

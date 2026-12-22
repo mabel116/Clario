@@ -176,7 +176,7 @@ function ClientsDashboard() {
   // Wait for both clients and allInvoices before rendering financial columns so cards never flash $0.00 / Settled
   const hasClientsData = clients !== undefined && clients.length > 0;
   const isFinancialsReady = allInvoices !== undefined;
-  const { isLoading: isClientsLoading, isConfirmedEmpty } = useDataReady(hasClientsData, ClientRepo.isEmpty);
+  const { isLoading: isClientsLoading } = useDataReady(hasClientsData, ClientRepo.isEmpty, 'clients');
   const isLoading = isClientsLoading || (hasClientsData && !isFinancialsReady);
 
   // 75ms Skeleton Deferral (ADR 036 Zero-CLS)
@@ -496,7 +496,10 @@ function ClientsDashboard() {
   };
 
   const isTrueEmptyClients =
-    !isLoading && isConfirmedEmpty === true && (!clients || clients.length === 0) && !hasActiveFilters;
+    !isLoading && (!clients || clients.length === 0) && !hasActiveFilters;
+
+  const showClientsChrome =
+    !isLoading && clients !== undefined && (clients.length > 0 || hasActiveFilters);
 
   return (
     <div className="space-y-6 font-sans text-left pb-12 relative">
@@ -510,7 +513,7 @@ function ClientsDashboard() {
             Manage your client contacts and track their invoices and payments.
           </p>
         </div>
-        {!isTrueEmptyClients && (
+        {showClientsChrome && (
           <div>
             <button
               type="button"
@@ -556,7 +559,8 @@ function ClientsDashboard() {
       ) : (
         <>
           {/* Standalone Filter Bar (Matching Invoices 1:1) */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          {showClientsChrome && (
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             {/* Search Input */}
             <div className="relative w-full lg:max-w-[380px]">
               <Search
@@ -666,6 +670,7 @@ function ClientsDashboard() {
               )}
             </div>
           </div>
+          )}
 
           {filteredClients.length > 0 ? (
             <>

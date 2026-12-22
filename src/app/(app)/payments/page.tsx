@@ -780,7 +780,7 @@ function PaymentsContent() {
 
   const hasPaymentsData = payments !== undefined && payments.length > 0;
   const checkEmpty = useCallback(() => PaymentRepo.isEmpty(), []);
-  const { isLoading, isConfirmedEmpty } = useDataReady(hasPaymentsData, checkEmpty);
+  const { isLoading, isConfirmedEmpty } = useDataReady(hasPaymentsData, checkEmpty, 'payments');
 
   // 75ms Skeleton Deferral (ADR 036 Zero-CLS)
   const [showSkeleton, setShowSkeleton] = useState(false);
