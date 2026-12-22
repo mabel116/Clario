@@ -11,6 +11,15 @@ export const metadata: Metadata = {
   title: "Clario — Offline-First Freelance Workspace",
   description: "Instant financial clarity and client management for solo creative freelancers.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: '/clario-icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '32x32' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

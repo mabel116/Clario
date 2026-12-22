@@ -30,6 +30,7 @@ import {
   DropdownMenuSeparator,
 } from './ui/dropdown-menu';
 import { SyncIndicator } from './SyncIndicator';
+import { ClarioLogo } from './ClarioLogo';
 import { cn } from '../lib/utils';
 
 const primaryNavItems: Array<{
@@ -531,14 +532,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               prefetch={false}
-              className="flex items-center gap-2.5 tap-target hover:opacity-85 transition-opacity"
+              className="flex items-center tap-target hover:opacity-85 transition-opacity no-underline"
             >
-              <div className="h-8 w-8 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-base text-white">
-                C
-              </div>
-              <span className="font-extrabold tracking-tight text-gray-900 dark:text-white text-lg">
-                Clario
-              </span>
+              <ClarioLogo size="md" />
             </Link>
             <PanelLeft className="h-4 w-4 text-gray-400 dark:text-zinc-500" aria-hidden="true" strokeWidth={2} />
           </div>
@@ -577,16 +573,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {user?.email || 'Freelancer'}
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={signOut}
-              className="text-gray-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 tap-target h-8 w-8"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-xl shrink-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 shadow-none transition-colors cursor-pointer"
               aria-label="Sign out"
               title="Sign out"
             >
               <LogOut className="h-4 w-4" strokeWidth={2} />
-            </Button>
+            </button>
           </div>
         </div>
       </aside>
@@ -676,7 +671,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
 
           {/* Slide-Over Drawer Content */}
-          <div className="relative z-50 w-72 max-w-[85vw] bg-white dark:bg-[#121215] border-r border-gray-200 dark:border-[#27272a] flex flex-col justify-between p-5 animate-in slide-in-from-left duration-200">
+          <div className="relative z-50 h-dvh w-72 max-w-[85vw] bg-white dark:bg-[#121215] border-r border-gray-200 dark:border-[#27272a] flex flex-col justify-between p-5 pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-left duration-200">
             {/* Top Brand & Close */}
             <div className="space-y-6">
               <div className="flex items-center justify-between">
@@ -684,14 +679,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href="/"
                   prefetch={false}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 tap-target hover:opacity-85 transition-opacity"
+                  className="flex items-center tap-target hover:opacity-85 transition-opacity no-underline"
                 >
-                  <div className="h-8 w-8 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-base text-white">
-                    C
-                  </div>
-                  <span className="font-extrabold tracking-tight text-gray-900 dark:text-white text-lg">
-                    Clario
-                  </span>
+                  <ClarioLogo size="md" />
                 </Link>
 
                 <Button
@@ -741,19 +731,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {user?.email || 'Freelancer'}
                   </p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
+                <button
+                  type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     signOut();
                   }}
-                  className="text-rose-600 dark:text-rose-400 tap-target h-9 w-9"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl shrink-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 shadow-none transition-colors cursor-pointer"
                   aria-label="Sign out"
                   title="Sign out"
                 >
-                  <LogOut className="h-4.5 w-4.5" strokeWidth={2} />
-                </Button>
+                  <LogOut className="h-4 w-4" strokeWidth={2} />
+                </button>
               </div>
             </div>
           </div>
