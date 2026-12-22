@@ -8,6 +8,7 @@ import { DashboardRepo } from '../../lib/data/dashboard';
 import { useDataReady } from '../../lib/data/readiness';
 import { useSyncStatus } from '../../lib/sync/hooks';
 import { Money } from '../../components/ui/money';
+import { FinishDashboardIllustration } from '../../components/OnboardingIllustrations';
 import {
   CreditCard,
   Banknote,
@@ -472,43 +473,88 @@ function DashboardView() {
           </div>
         </div>
       ) : isFirstRun ? (
-        <div className="max-w-xl mx-auto rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#121215] p-6 sm:p-8 space-y-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
-            <CheckCircle className="h-7 w-7" strokeWidth={2} />
+        <div className="space-y-6">
+          {/* 3 Muted Zero-State Preview Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <div className="border border-gray-200 dark:border-[#27272a] rounded-2xl overflow-hidden bg-white dark:bg-[#18181b]">
+              <div className="bg-gray-50/80 dark:bg-[#121215] border-b border-gray-100 dark:border-[#27272a] px-4 py-2.5 min-h-[44px] flex items-center">
+                <div className="inline-flex items-center gap-2 leading-none">
+                  <CreditCard className="h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-zinc-500" strokeWidth={2.25} aria-hidden="true" />
+                  <span className="text-[13px] leading-none font-medium text-gray-600 dark:text-zinc-400">Outstanding Balances</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <Money
+                  amountMinor={0}
+                  currency={liveDefaultCurrency}
+                  variant="table"
+                  tone="default"
+                  className="text-[18px] font-medium text-gray-400 dark:text-zinc-500 tabular-nums"
+                />
+                <p className="text-xs text-gray-400 dark:text-zinc-500 mt-1">No unpaid invoices yet</p>
+              </div>
+            </div>
+
+            <div className="border border-gray-200 dark:border-[#27272a] rounded-2xl overflow-hidden bg-white dark:bg-[#18181b]">
+              <div className="bg-gray-50/80 dark:bg-[#121215] border-b border-gray-100 dark:border-[#27272a] px-4 py-2.5 min-h-[44px] flex items-center">
+                <div className="inline-flex items-center gap-2 leading-none">
+                  <Banknote className="h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-zinc-500" strokeWidth={2.25} aria-hidden="true" />
+                  <span className="text-[13px] leading-none font-medium text-gray-600 dark:text-zinc-400">Payments Received</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <Money
+                  amountMinor={0}
+                  currency={liveDefaultCurrency}
+                  variant="table"
+                  tone="default"
+                  className="text-[18px] font-medium text-gray-400 dark:text-zinc-500 tabular-nums"
+                />
+                <p className="text-xs text-gray-400 dark:text-zinc-500 mt-1">No payments recorded yet</p>
+              </div>
+            </div>
+
+            <div className="border border-gray-200 dark:border-[#27272a] rounded-2xl overflow-hidden bg-white dark:bg-[#18181b]">
+              <div className="bg-gray-50/80 dark:bg-[#121215] border-b border-gray-100 dark:border-[#27272a] px-4 py-2.5 min-h-[44px] flex items-center">
+                <div className="inline-flex items-center gap-2 leading-none">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-zinc-500" strokeWidth={2.25} aria-hidden="true" />
+                  <span className="text-[13px] leading-none font-medium text-gray-600 dark:text-zinc-400">Overdue Invoices</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <p className="text-[18px] font-medium text-gray-400 dark:text-zinc-500 tabular-nums">0</p>
+                <p className="text-xs text-gray-400 dark:text-zinc-500 mt-1">Nothing overdue</p>
+              </div>
+            </div>
           </div>
-          <div className="space-y-2">
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Let&apos;s set up your business</h3>
-            <p className="text-sm text-gray-500 dark:text-zinc-400 leading-relaxed max-w-sm mx-auto">
-              Follow these simple steps to register offline-first clients, generate professional billing documents, and track manual payments.
+
+          {/* Open-Canvas Welcome Block */}
+          <div className="py-8 sm:py-12 text-center flex flex-col items-center">
+            <div className="w-[104px] h-[104px] sm:w-[116px] sm:h-[116px] flex items-center justify-center shrink-0">
+              <FinishDashboardIllustration className="w-full h-auto max-h-full" />
+            </div>
+            <h3 className="mt-4 text-[18px] leading-[26px] font-semibold tracking-[-0.02em] text-gray-900 dark:text-white">
+              Your overview starts here
+            </h3>
+            <p className="mt-1.5 text-[14px] leading-[20px] text-gray-500 dark:text-zinc-400 max-w-[400px]">
+              Create your first invoice or add a client to see balances, overdue alerts, and recent activity.
             </p>
-          </div>
-
-          <div className="space-y-3 text-left max-w-sm mx-auto">
-            <Link 
-              href="/clients"
-              prefetch={false}
-              className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1c1c21] p-4 flex items-start gap-4 hover:border-gray-300 dark:hover:border-zinc-700 transition cursor-pointer group"
-            >
-              <div className="h-6 w-6 rounded-full bg-white dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] flex items-center justify-center text-xs font-semibold text-blue-600 dark:text-blue-400 shrink-0">1</div>
-              <div className="space-y-1">
-                <span className="block font-semibold text-sm text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Add your first client</span>
-                <span className="block text-xs text-gray-500 dark:text-zinc-400">Log client billing coordinates and default currency.</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400 dark:text-zinc-500 ml-auto self-center group-hover:text-gray-600 dark:group-hover:text-zinc-300 group-hover:translate-x-0.5 transition" strokeWidth={2} />
-            </Link>
-
-            <Link 
-              href="/clients"
-              prefetch={false}
-              className="rounded-xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1c1c21] p-4 flex items-start gap-4 hover:border-gray-300 dark:hover:border-zinc-700 transition cursor-pointer group opacity-60 hover:opacity-100"
-            >
-              <div className="h-6 w-6 rounded-full bg-white dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] flex items-center justify-center text-xs font-semibold text-blue-600 dark:text-blue-400 shrink-0">2</div>
-              <div className="space-y-1">
-                <span className="block font-semibold text-sm text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Issue your first invoice</span>
-                <span className="block text-xs text-gray-500 dark:text-zinc-400">Build custom line items and set payment due dates.</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-gray-400 dark:text-zinc-500 ml-auto self-center group-hover:text-gray-600 dark:group-hover:text-zinc-300 group-hover:translate-x-0.5 transition" strokeWidth={2} />
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/invoices/new"
+                prefetch={false}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium shadow-none transition-colors no-underline"
+              >
+                Create First Invoice
+              </Link>
+              <Link
+                href="/clients"
+                prefetch={false}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 text-[13px] leading-none font-medium shadow-none transition-colors no-underline"
+              >
+                Add First Client
+              </Link>
+            </div>
           </div>
         </div>
       ) : (

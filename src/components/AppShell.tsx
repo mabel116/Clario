@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useAuth } from '../lib/auth/provider';
+import { useSyncStatus } from '../lib/sync/hooks';
 import { resolveActiveNav, NavItem } from '../lib/navigation';
 import { buildListScrollKey, clearListScroll } from '../lib/scroll-restoration';
 import {
@@ -14,6 +15,7 @@ import {
   Users,
   Settings,
   PanelLeft,
+  PanelLeftOpen,
   LogOut,
   Menu,
   X,
@@ -55,7 +57,56 @@ const allMobileNavItems = [
   },
 ];
 
-function ThemeToggle() {
+function ClarioIconMark({ className }: { className?: string }) {
+  return (
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={cn('h-8 w-8 shrink-0', className)}
+    >
+      <rect width="32" height="32" rx="6" fill="#2563EB" />
+      <path
+        d="M13.4999 12.2584C14.24 11.7639 15.11 11.5 16 11.5V7C14.22 7 12.4799 7.52784 10.9999 8.51677C9.51982 9.5057 8.36629 10.9113 7.68508 12.5558C7.00392 14.2004 6.82567 16.01 7.17294 17.7558C7.5202 19.5016 8.37736 21.1053 9.63605 22.3639C10.8947 23.6226 12.4984 24.4798 14.2442 24.8271C15.99 25.1743 17.7996 24.9961 19.4442 24.3149C21.0887 23.6337 22.4943 22.4802 23.4832 21.0001C24.4722 19.5201 25 17.78 25 16H20.5C20.5 16.89 20.2361 17.76 19.7416 18.5001C19.2472 19.2401 18.5443 19.8169 17.7221 20.1575C16.8998 20.4981 15.995 20.5872 15.1221 20.4135C14.2492 20.2399 13.4474 19.8113 12.818 19.182C12.1887 18.5526 11.7601 17.7508 11.5865 16.8779C11.4128 16.005 11.5019 15.1002 11.8425 14.2779C12.1831 13.4557 12.7599 12.7528 13.4999 12.2584Z"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M20.5 7C20.5 7.59095 20.6164 8.17611 20.8425 8.72208C21.0687 9.26804 21.4002 9.76412 21.818 10.182C22.2359 10.5998 22.732 10.9313 23.2779 11.1575C23.8239 11.3836 24.4091 11.5 25 11.5L25 16C23.8181 16 22.6478 15.7672 21.5558 15.3149C20.4639 14.8626 19.4718 14.1997 18.6361 13.3639C17.8003 12.5283 17.1374 11.5361 16.6851 10.4442C16.2328 9.35222 16 8.1819 16 7L20.5 7Z"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+function CollapsedSyncDot() {
+  const { connected, connecting } = useSyncStatus();
+  const label = connected ? 'Connected' : connecting ? 'Connecting...' : 'Offline';
+  const dotClass = connected
+    ? 'bg-emerald-500'
+    : connecting
+    ? 'bg-amber-500'
+    : 'bg-gray-400 dark:bg-zinc-500';
+
+  return (
+    <div
+      className="h-8 w-full flex items-center justify-center"
+      title={label}
+      aria-label={label}
+      role="status"
+    >
+      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', dotClass)} />
+    </div>
+  );
+}
+
+function ThemeToggle({ collapsed = false }: { collapsed?: boolean }) {
   const { setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -65,11 +116,34 @@ function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="h-10 w-full rounded-xl bg-gray-50 dark:bg-[#1c1c21] border border-gray-200 dark:border-[#27272a] animate-pulse" />
+      <div
+        className={cn(
+          'rounded-xl bg-gray-50 dark:bg-[#1c1c21] border border-gray-200 dark:border-[#27272a] animate-pulse',
+          collapsed ? 'h-10 w-10 mx-auto' : 'h-10 w-full'
+        )}
+      />
     );
   }
 
   const isDark = resolvedTheme === 'dark';
+
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+        className="h-10 w-10 mx-auto rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21] transition-colors tap-target flex items-center justify-center select-none cursor-pointer"
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        {isDark ? (
+          <Moon className="h-4 w-4 text-blue-400" strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <Sun className="h-4 w-4 text-amber-500" strokeWidth={2} aria-hidden="true" />
+        )}
+      </button>
+    );
+  }
 
   return (
     <button
@@ -103,7 +177,7 @@ function ThemeToggle() {
   );
 }
 
-function PrimaryNavigationLinks() {
+function PrimaryNavigationLinks({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const activeNav = resolveActiveNav(pathname, searchParams?.toString() || '');
@@ -119,8 +193,11 @@ function PrimaryNavigationLinks() {
             href={item.href}
             prefetch={false}
             onClick={() => clearListScroll(buildListScrollKey(item.href, ''))}
+            title={collapsed ? item.name : undefined}
+            aria-label={collapsed ? item.name : undefined}
             className={cn(
-              'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+              'flex items-center rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+              collapsed ? 'h-10 w-10 mx-auto justify-center' : 'gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -136,7 +213,7 @@ function PrimaryNavigationLinks() {
               )}
               strokeWidth={2}
             />
-            <span>{item.name}</span>
+            {!collapsed && <span>{item.name}</span>}
           </Link>
         );
       })}
@@ -144,7 +221,7 @@ function PrimaryNavigationLinks() {
   );
 }
 
-function PrimaryNavigationLinksFallback() {
+function PrimaryNavigationLinksFallback({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname() || '/';
   const activeNav = resolveActiveNav(pathname, '');
 
@@ -159,8 +236,11 @@ function PrimaryNavigationLinksFallback() {
             href={item.href}
             prefetch={false}
             onClick={() => clearListScroll(buildListScrollKey(item.href, ''))}
+            title={collapsed ? item.name : undefined}
+            aria-label={collapsed ? item.name : undefined}
             className={cn(
-              'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+              'flex items-center rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+              collapsed ? 'h-10 w-10 mx-auto justify-center' : 'gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2',
               isActive
                 ? 'bg-blue-600 text-white font-medium shadow-none'
                 : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -176,7 +256,7 @@ function PrimaryNavigationLinksFallback() {
               )}
               strokeWidth={2}
             />
-            <span>{item.name}</span>
+            {!collapsed && <span>{item.name}</span>}
           </Link>
         );
       })}
@@ -184,7 +264,7 @@ function PrimaryNavigationLinksFallback() {
   );
 }
 
-function SettingsSidebarLink() {
+function SettingsSidebarLink({ collapsed = false }: { collapsed?: boolean }) {
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const activeNav = resolveActiveNav(pathname, searchParams?.toString() || '');
@@ -194,8 +274,11 @@ function SettingsSidebarLink() {
     <Link
       href="/settings"
       prefetch={false}
+      title={collapsed ? 'Settings' : undefined}
+      aria-label={collapsed ? 'Settings' : undefined}
       className={cn(
-        'flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+        'flex items-center rounded-xl text-sm sm:text-[13px] transition-colors tap-target',
+        collapsed ? 'h-10 w-10 mx-auto justify-center' : 'gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2',
         isActive
           ? 'bg-blue-600 text-white font-medium shadow-none'
           : 'font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21]'
@@ -211,23 +294,28 @@ function SettingsSidebarLink() {
         )}
         strokeWidth={2}
       />
-      <span>Settings</span>
+      {!collapsed && <span>Settings</span>}
     </Link>
   );
 }
 
-function SettingsSidebarLinkFallback() {
+function SettingsSidebarLinkFallback({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Link
       href="/settings"
       prefetch={false}
-      className="flex items-center gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2 rounded-xl text-sm sm:text-[13px] font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21] transition-colors tap-target"
+      title={collapsed ? 'Settings' : undefined}
+      aria-label={collapsed ? 'Settings' : undefined}
+      className={cn(
+        'flex items-center rounded-xl text-sm sm:text-[13px] font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#1c1c21] transition-colors tap-target',
+        collapsed ? 'h-10 w-10 mx-auto justify-center' : 'gap-3 h-10 sm:h-9 px-3.5 sm:px-3 sm:py-2'
+      )}
     >
       <Settings
         className="h-4 w-4 shrink-0 text-gray-400 dark:text-zinc-500 group-hover:text-gray-700 dark:group-hover:text-zinc-300 transition-colors"
         strokeWidth={2}
       />
-      <span>Settings</span>
+      {!collapsed && <span>Settings</span>}
     </Link>
   );
 }
@@ -479,9 +567,33 @@ function HeaderTitleFallback() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
   const pathname = usePathname() || '';
   const isFlushInvoiceRoute = pathname.startsWith('/invoices/') && pathname !== '/invoices';
+
+  // Hydration-safe read of persisted desktop sidebar preference
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('clario_sidebar_collapsed') === '1') {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // Non-blocking
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('clario_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // Non-blocking
+      }
+      return next;
+    });
+  };
 
   // Close mobile drawer only after the target route mounts so the outgoing page isn't exposed mid-transition
   useEffect(() => {
@@ -524,65 +636,119 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 w-screen h-dvh overflow-hidden flex flex-col md:flex-row bg-white dark:bg-[#09090b] text-gray-900 dark:text-white">
       {/* Desktop Sidebar */}
-      <aside className="w-64 border-r border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#121215] flex flex-col justify-between hidden md:flex shrink-0 sticky top-0 h-dvh overflow-hidden p-4 select-none">
+      <aside
+        className={cn(
+          'border-r border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#121215] flex flex-col justify-between hidden md:flex shrink-0 sticky top-0 h-dvh overflow-hidden select-none transition-[width] duration-200 ease-out',
+          sidebarCollapsed ? 'w-[68px] px-2.5 py-4' : 'w-64 p-4'
+        )}
+      >
         {/* Top Section */}
         <div className="space-y-6">
           {/* Brand Logo & Layout Toggle */}
-          <div className="flex items-center justify-between px-2 py-1">
-            <Link
-              href="/"
-              prefetch={false}
-              className="flex items-center tap-target hover:opacity-85 transition-opacity no-underline"
-            >
-              <ClarioLogo size="md" />
-            </Link>
-            <PanelLeft className="h-4 w-4 text-gray-400 dark:text-zinc-500" aria-hidden="true" strokeWidth={2} />
-          </div>
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-3">
+              <Link
+                href="/"
+                prefetch={false}
+                aria-label="Clario Dashboard"
+                title="Clario"
+                className="inline-flex items-center justify-center hover:opacity-85 transition-opacity no-underline"
+              >
+                <ClarioIconMark />
+              </Link>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-[#1c1c21] transition-colors cursor-pointer"
+              >
+                <PanelLeftOpen className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between px-2 py-1">
+              <Link
+                href="/"
+                prefetch={false}
+                className="flex items-center tap-target hover:opacity-85 transition-opacity no-underline"
+              >
+                <ClarioLogo size="md" />
+              </Link>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-[#1c1c21] transition-colors cursor-pointer"
+              >
+                <PanelLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           {/* Primary Navigation Items */}
-          <Suspense fallback={<PrimaryNavigationLinksFallback />}>
-            <PrimaryNavigationLinks />
+          <Suspense fallback={<PrimaryNavigationLinksFallback collapsed={sidebarCollapsed} />}>
+            <PrimaryNavigationLinks collapsed={sidebarCollapsed} />
           </Suspense>
         </div>
 
         {/* Bottom Section */}
         <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-[#27272a]">
           {/* Settings Link */}
-          <Suspense fallback={<SettingsSidebarLinkFallback />}>
-            <SettingsSidebarLink />
+          <Suspense fallback={<SettingsSidebarLinkFallback collapsed={sidebarCollapsed} />}>
+            <SettingsSidebarLink collapsed={sidebarCollapsed} />
           </Suspense>
 
           {/* Dark Mode Toggle */}
-          <ThemeToggle />
+          <ThemeToggle collapsed={sidebarCollapsed} />
 
           {/* Sync Indicator */}
-          <div className="pt-1">
-            <SyncIndicator className="w-full px-3.5 py-1" />
-          </div>
+          {sidebarCollapsed ? (
+            <CollapsedSyncDot />
+          ) : (
+            <div className="pt-1">
+              <SyncIndicator className="w-full px-3.5 py-1" />
+            </div>
+          )}
 
           {/* User Profile Info & Sign Out */}
-          <div className="pt-2 border-t border-gray-100 dark:border-[#27272a]/60 flex items-center justify-between px-1">
-            <div className="min-w-0 flex-1 pr-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">
-                Logged in
-              </p>
-              <p
-                className="text-xs font-medium text-gray-700 dark:text-zinc-300 truncate"
-                title={user?.email || ''}
+          {sidebarCollapsed ? (
+            <div className="pt-2 border-t border-gray-100 dark:border-[#27272a]/60 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={signOut}
+                className="h-8 w-8 inline-flex items-center justify-center rounded-xl shrink-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 shadow-none transition-colors cursor-pointer"
+                aria-label="Log out"
+                title="Log out"
               >
-                {user?.email || 'Freelancer'}
-              </p>
+                <LogOut className="h-4 w-4" strokeWidth={2} />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={signOut}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-xl shrink-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 shadow-none transition-colors cursor-pointer"
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <LogOut className="h-4 w-4" strokeWidth={2} />
-            </button>
-          </div>
+          ) : (
+            <div className="pt-2 border-t border-gray-100 dark:border-[#27272a]/60 flex items-center justify-between px-1">
+              <div className="min-w-0 flex-1 pr-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">
+                  Logged in
+                </p>
+                <p
+                  className="text-xs font-medium text-gray-700 dark:text-zinc-300 truncate"
+                  title={user?.email || ''}
+                >
+                  {user?.email || 'Freelancer'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={signOut}
+                className="h-8 w-8 inline-flex items-center justify-center rounded-xl shrink-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 shadow-none transition-colors cursor-pointer"
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 

@@ -9,6 +9,7 @@ import { ClientRepo } from '../../../lib/data/client';
 import { ProfileRepo } from '../../../lib/data/profile';
 import { useDataReady } from '../../../lib/data/readiness';
 import { Money } from '../../../components/ui/money';
+import { FinishInvoiceIllustration } from '../../../components/OnboardingIllustrations';
 import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
 import { useToast } from '../../../components/Toast';
 import { useModalScrollLock } from '../../../lib/modal-lock';
@@ -649,6 +650,9 @@ function InvoicesListContent() {
     setCurrentPage(1);
   };
 
+  const isTrueEmptyInvoices =
+    !isLoading && isConfirmedEmpty === true && (!invoices || invoices.length === 0) && !hasActiveFilters;
+
   return (
     <div className="space-y-6 font-sans text-left pb-12">
       {/* Back Link (Scoping breadcrumb) */}
@@ -679,16 +683,18 @@ function InvoicesListContent() {
           </p>
         </div>
 
-        <div>
-          <Link
-            href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
-            prefetch={false}
-            className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target"
-          >
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
-            <span>Create invoice</span>
-          </Link>
-        </div>
+        {!isTrueEmptyInvoices && (
+          <div>
+            <Link
+              href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
+              prefetch={false}
+              className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target"
+            >
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
+              <span>Create invoice</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -697,29 +703,25 @@ function InvoicesListContent() {
         ) : (
           <div className="min-h-[400px] opacity-0" aria-busy="true" />
         )
-      ) : isConfirmedEmpty === true ? (
-        <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-12 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] text-gray-500 dark:text-zinc-400">
-            <FileText className="h-6 w-6" strokeWidth={2} />
+      ) : isTrueEmptyInvoices ? (
+        <div className="py-12 sm:py-16 px-4 text-center flex flex-col items-center">
+          <div className="w-[104px] h-[104px] sm:w-[116px] sm:h-[116px] flex items-center justify-center shrink-0">
+            <FinishInvoiceIllustration className="w-full h-auto max-h-full" />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              No invoices generated yet
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-zinc-400 max-w-sm mx-auto">
-              Create your first invoice by navigating to a client profile or adding a new client.
-            </p>
-          </div>
-          <div>
-            <Link
-              href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
-              prefetch={false}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2} />
-              <span>Create invoice</span>
-            </Link>
-          </div>
+          <h3 className="mt-4 text-[18px] leading-[26px] font-semibold tracking-[-0.02em] text-gray-900 dark:text-white">
+            No invoices yet
+          </h3>
+          <p className="mt-1.5 text-[14px] leading-[20px] text-gray-500 dark:text-zinc-400 max-w-[360px]">
+            Create your first invoice and track payment status in one place.
+          </p>
+          <Link
+            href={`/invoices/new?from=${encodeURIComponent(currentPathWithQuery)}`}
+            prefetch={false}
+            className="mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium shadow-none transition-colors no-underline"
+          >
+            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
+            <span>Create invoice</span>
+          </Link>
         </div>
       ) : (
         <>

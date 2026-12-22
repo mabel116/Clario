@@ -21,6 +21,7 @@ import { ClientLinkRepo } from '../../../lib/data/client-link';
 import { ClientSummary, ClientDetail, InvoiceSummary } from '../../../lib/data/types';
 import { ClientLinkRow, PaymentEventRow } from '../../../lib/sync/schema';
 import { Money } from '../../../components/ui/money';
+import { FinishClientIllustration } from '../../../components/OnboardingIllustrations';
 import { useToast } from '../../../components/Toast';
 import { useModalScrollLock } from '../../../lib/modal-lock';
 import {
@@ -494,6 +495,9 @@ function ClientsDashboard() {
     setCurrentPage(1);
   };
 
+  const isTrueEmptyClients =
+    !isLoading && isConfirmedEmpty === true && (!clients || clients.length === 0) && !hasActiveFilters;
+
   return (
     <div className="space-y-6 font-sans text-left pb-12 relative">
       {/* Header Row */}
@@ -506,16 +510,18 @@ function ClientsDashboard() {
             Manage your client contacts and track their invoices and payments.
           </p>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target cursor-pointer w-auto shrink-0"
-          >
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
-            <span>Add New Client</span>
-          </button>
-        </div>
+        {!isTrueEmptyClients && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium transition-colors tap-target cursor-pointer w-auto shrink-0"
+            >
+              <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
+              <span>Add New Client</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -524,29 +530,28 @@ function ClientsDashboard() {
         ) : (
           <div className="min-h-[400px] opacity-0" aria-busy="true" />
         )
-      ) : isConfirmedEmpty === true && (!clients || clients.length === 0) ? (
-        <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-12 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] text-gray-500 dark:text-zinc-400">
-            <Users className="h-6 w-6" strokeWidth={2} />
+      ) : isTrueEmptyClients ? (
+        <div className="py-12 sm:py-16 px-4 text-center flex flex-col items-center">
+          <div className="w-[104px] h-[104px] sm:w-[116px] sm:h-[116px] flex items-center justify-center shrink-0">
+            <FinishClientIllustration
+              fadeSurface="canvas"
+              className="w-full h-auto max-h-full"
+            />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Add your first client
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-zinc-400 max-w-sm mx-auto">
-              Build your client database to quickly issue invoices, track document links, and review outstanding ledgers offline.
-            </p>
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium transition-colors cursor-pointer"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2} />
-              <span>Add New Client</span>
-            </button>
-          </div>
+          <h3 className="mt-4 text-[18px] leading-[26px] font-semibold tracking-[-0.02em] text-gray-900 dark:text-white">
+            No clients yet
+          </h3>
+          <p className="mt-1.5 text-[14px] leading-[20px] text-gray-500 dark:text-zinc-400 max-w-[360px]">
+            Add your first client to create invoices and track balances in one place.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] leading-none font-medium shadow-none transition-colors cursor-pointer"
+          >
+            <Plus className="h-4 w-4 shrink-0" strokeWidth={2} />
+            <span>Add New Client</span>
+          </button>
         </div>
       ) : (
         <>

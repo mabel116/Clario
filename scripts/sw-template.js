@@ -1,6 +1,7 @@
 const CACHE_NAME = 'clario-cache-v__BUILD_ID__';
 const CORE_ROUTES = [
   '/',
+  '/onboarding',
   '/clients',
   '/invoices',
   '/invoices/new',

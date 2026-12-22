@@ -9,6 +9,7 @@ import { PaymentRepo } from '../../../lib/data/payment';
 import { useDataReady } from '../../../lib/data/readiness';
 import { PaymentWithContext } from '../../../lib/data/types';
 import { Money } from '../../../components/ui/money';
+import { FinishPaymentIllustration } from '../../../components/OnboardingIllustrations';
 import { StatusBadge } from '../../../components/ui/badge';
 import { formatDateDisplay } from '../../../components/ui/DatePickerPopover';
 import {
@@ -1181,29 +1182,28 @@ function PaymentsContent() {
         ) : (
           <div className="min-h-[400px] opacity-0" aria-busy="true" />
         )
-      ) : isConfirmedEmpty === true && (!payments || payments.length === 0) ? (
-        /* Positive Empty State */
-        <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] p-12 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 dark:bg-[#121215] border border-gray-200 dark:border-[#27272a] text-gray-500 dark:text-zinc-400">
-            <CreditCard className="h-6 w-6" strokeWidth={2} />
+      ) : isConfirmedEmpty === true && (!payments || payments.length === 0) && !hasActiveFilters ? (
+        /* Open-Canvas Empty State */
+        <div className="py-12 sm:py-16 px-4 text-center flex flex-col items-center">
+          <div className="w-[104px] h-[104px] sm:w-[116px] sm:h-[116px] flex items-center justify-center shrink-0">
+            <FinishPaymentIllustration
+              fadeSurface="canvas"
+              className="w-full h-auto max-h-full"
+            />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              No payments recorded yet
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-zinc-400 max-w-sm mx-auto">
-              Payments and reversals recorded against your invoices will appear here in real time.
-            </p>
-          </div>
-          <div>
-            <Link
-              href="/invoices"
-              prefetch={false}
-              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] font-medium transition-colors no-underline"
-            >
-              <span>View Invoices</span>
-            </Link>
-          </div>
+          <h3 className="mt-4 text-[18px] leading-[26px] font-semibold tracking-[-0.02em] text-gray-900 dark:text-white">
+            No payments yet
+          </h3>
+          <p className="mt-1.5 text-[14px] leading-[20px] text-gray-500 dark:text-zinc-400 max-w-[360px]">
+            Payments and reversals recorded against your invoices will appear here.
+          </p>
+          <Link
+            href="/invoices"
+            prefetch={false}
+            className="mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 sm:h-9 px-4 sm:px-3.5 rounded-xl bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 text-[13px] leading-none font-medium shadow-none transition-colors no-underline"
+          >
+            <span>View Invoices</span>
+          </Link>
         </div>
       ) : (
         <>
