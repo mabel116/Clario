@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { WifiOff, Layers, ReceiptText } from 'lucide-react';
 import { ClarioLogo } from './ClarioLogo';
@@ -29,12 +29,136 @@ const HIGHLIGHTS = [
 
 const AUTO_ADVANCE_MS = 5000;
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'radio',
+  'submit',
+  'reset',
+  'file',
+  'image',
+  'color',
+  'range',
+  'hidden',
+]);
+
+function isTextInput(el: Element | null): boolean {
+  if (!el) return false;
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+    return true;
+  }
+  if (el instanceof HTMLInputElement) {
+    return !NON_TEXT_INPUT_TYPES.has((el.type || 'text').toLowerCase());
+  }
+  return false;
+}
+
 export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocusedInside, setIsFocusedInside] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [timerResetKey, setTimerResetKey] = useState(0);
+
+  const canScroll = isInputFocused || isOverflowing;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+
+    let blurTimer: number | null = null;
+    let settleTimer: number | null = null;
+
+    const clearPendingTimers = () => {
+      if (blurTimer !== null) {
+        window.clearTimeout(blurTimer);
+        blurTimer = null;
+      }
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+        settleTimer = null;
+      }
+    };
+
+    const measureOverflow = (): boolean => {
+      const overflows = inner.getBoundingClientRect().height > outer.clientHeight + 1;
+      setIsOverflowing(overflows);
+      return overflows;
+    };
+
+    const resetScrollIfFits = () => {
+      window.scrollTo(0, 0);
+      if (!measureOverflow()) {
+        outer.scrollTop = 0;
+      }
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (!isTextInput(e.target as Element | null)) return;
+      clearPendingTimers();
+      setIsInputFocused(true);
+    };
+
+    const handleFocusOut = () => {
+      clearPendingTimers();
+      blurTimer = window.setTimeout(() => {
+        blurTimer = null;
+        if (!isTextInput(document.activeElement)) {
+          setIsInputFocused(false);
+          resetScrollIfFits();
+        }
+      }, 150);
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        if (!isTextInput(document.activeElement)) {
+          resetScrollIfFits();
+        }
+      }, 380);
+    };
+
+    const handleWindowResize = () => {
+      measureOverflow();
+    };
+
+    const handleVisualViewportResize = () => {
+      if (!isTextInput(document.activeElement)) {
+        resetScrollIfFits();
+      } else {
+        measureOverflow();
+      }
+    };
+
+    measureOverflow();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        measureOverflow();
+      });
+      observer.observe(outer);
+      observer.observe(inner);
+    }
+
+    outer.addEventListener('focusin', handleFocusIn);
+    outer.addEventListener('focusout', handleFocusOut);
+    window.addEventListener('resize', handleWindowResize);
+    window.visualViewport?.addEventListener('resize', handleVisualViewportResize);
+
+    return () => {
+      clearPendingTimers();
+      observer?.disconnect();
+      outer.removeEventListener('focusin', handleFocusIn);
+      outer.removeEventListener('focusout', handleFocusOut);
+      window.removeEventListener('resize', handleWindowResize);
+      window.visualViewport?.removeEventListener('resize', handleVisualViewportResize);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -62,8 +186,17 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="h-dvh w-full overflow-y-auto overflow-x-hidden overscroll-none bg-white dark:bg-[#09090b] flex flex-col lg:items-center lg:justify-center font-sans text-left">
-      <div className="w-full max-w-[1280px] my-auto lg:min-h-[min(100dvh,820px)] lg:max-h-[860px] grid grid-cols-1 lg:grid-cols-[minmax(440px,1.02fr)_1fr]">
+    <div
+      ref={outerRef}
+      className={cn(
+        'fixed inset-0 w-full overflow-x-hidden overscroll-none bg-white dark:bg-[#09090b] flex flex-col lg:items-center lg:justify-center font-sans text-left',
+        canScroll ? 'overflow-y-auto' : 'overflow-y-hidden lg:overflow-y-auto'
+      )}
+    >
+      <div
+        ref={innerRef}
+        className="w-full max-w-[1280px] my-auto lg:min-h-[min(100dvh,820px)] lg:max-h-[860px] grid grid-cols-1 lg:grid-cols-[minmax(440px,1.02fr)_1fr]"
+      >
         {/* Left Hero Panel (Desktop) */}
         <aside className="hidden lg:flex p-4 xl:p-5 min-w-0">
           <div className="w-full rounded-[24px] bg-[#2563EB] p-9 xl:p-11 flex flex-col justify-between text-white shadow-none">
