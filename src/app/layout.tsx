@@ -81,8 +81,8 @@ export default function RootLayout({
       <body className="antialiased min-h-screen bg-background text-foreground" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
+          defaultTheme="system"
+          enableSystem={true}
           storageKey="clario_theme"
           disableTransitionOnChange
         >
