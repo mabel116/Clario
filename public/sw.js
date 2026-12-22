@@ -1,4 +1,4 @@
-const CACHE_NAME = 'clario-cache-v3bJhVF-MRSfIVYhw-6Hnb';
+const CACHE_NAME = 'clario-cache-vTTLBHisRWZmu20NocG0Tz';
 const CORE_ROUTES = [
   '/',
   '/clients',
@@ -33,15 +33,14 @@ const PRECACHE_URLS = [
   '/@powersync/wa-sqlite-async-CM6BmfRh.js',
   '/@powersync/websockets-Q8W_lerF.js',
   '/@powersync/worker.js',
-  '/_next/static/3bJhVF-MRSfIVYhw-6Hnb/_buildManifest.js',
-  '/_next/static/3bJhVF-MRSfIVYhw-6Hnb/_ssgManifest.js',
+  '/_next/static/TTLBHisRWZmu20NocG0Tz/_buildManifest.js',
+  '/_next/static/TTLBHisRWZmu20NocG0Tz/_ssgManifest.js',
   '/_next/static/chunks/11390db7.c696782f2ce29acd.js',
   '/_next/static/chunks/1255-57ed0c74e155ba3a.js',
   '/_next/static/chunks/1316-a9b2e95e7b68768b.js',
   '/_next/static/chunks/1482.df8b7bca3f9d15b2.js',
   '/_next/static/chunks/1646.f9222787e8cf193b.js',
   '/_next/static/chunks/2063.681fcc77c2708ee4.js',
-  '/_next/static/chunks/2090-da55d4b3f3a4a8c2.js',
   '/_next/static/chunks/2619-024c323f8ca0f6aa.js',
   '/_next/static/chunks/3954.4ea064498801d46e.js',
   '/_next/static/chunks/4444.02e4cb8a3d825558.js',
@@ -61,6 +60,7 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/7367.8d140ad141b14b1f.js',
   '/_next/static/chunks/7448-6c5cb5e7ce1ab311.js',
   '/_next/static/chunks/7755-41e8ef85c7690214.js',
+  '/_next/static/chunks/7761-b49c1a1d06b12b35.js',
   '/_next/static/chunks/8024-1ff510ce4b747945.js',
   '/_next/static/chunks/8889-59b0389c8a28381c.js',
   '/_next/static/chunks/8937.0c6284e68bcfc44c.js',
@@ -79,14 +79,14 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/app/(app)/invoices/[id]/page-c3c191e9eb0ceedd.js',
   '/_next/static/chunks/app/(app)/invoices/new/page-b62360e8de8e0b24.js',
   '/_next/static/chunks/app/(app)/invoices/page-c2fc68dd74425682.js',
-  '/_next/static/chunks/app/(app)/layout-7261843afb4331c0.js',
+  '/_next/static/chunks/app/(app)/layout-ef083a480d3fa4b3.js',
   '/_next/static/chunks/app/(app)/page-d895b44a098eea26.js',
   '/_next/static/chunks/app/(app)/payments/page-979418aea931c4f7.js',
   '/_next/static/chunks/app/(app)/settings/page-811251593e1e5213.js',
   '/_next/static/chunks/app/_not-found/page-ad3286dfbfedeef8.js',
   '/_next/static/chunks/app/auth/callback/route-82bf037f729ee386.js',
   '/_next/static/chunks/app/error-86c35a80c1e0d0d2.js',
-  '/_next/static/chunks/app/layout-60ab9a7115dd1c97.js',
+  '/_next/static/chunks/app/layout-7c081ebcf85563ee.js',
   '/_next/static/chunks/app/reset-password/page-5143b2407c723ca4.js',
   '/_next/static/chunks/app/sign-in/page-2dbd792599da1ac9.js',
   '/_next/static/chunks/app/sign-up/page-97238e0b4c9e4536.js',
@@ -100,8 +100,10 @@ const PRECACHE_URLS = [
   '/_next/static/chunks/pages/_app-e91d44151749b25d.js',
   '/_next/static/chunks/pages/_error-d5437e6632e42397.js',
   '/_next/static/chunks/polyfills-42372ed130431b0a.js',
-  '/_next/static/chunks/webpack-f08875fd38c7bdcb.js',
-  '/_next/static/css/3a327a375204a14d.css',
+  '/_next/static/chunks/webpack-259efb45f195245b.js',
+  '/_next/static/css/330829f06c28f51f.css',
+  '/_next/static/media/31196add5d842fc9-s.woff2',
+  '/_next/static/media/9efe23a293af3a98-s.p.woff2',
   '/_next/static/media/mc-wa-sqlite-async.e27ab1ed.wasm',
   '/_next/static/media/mc-wa-sqlite.194e2ec3.wasm',
   '/_next/static/media/wa-sqlite-async.b5c71aa6.wasm',
@@ -113,7 +115,10 @@ const PRECACHE_URLS = [
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable.png',
-  '/manifest.json'
+  '/manifest.json',
+  '/onboarding/finish-client.svg',
+  '/onboarding/finish-dashboard.svg',
+  '/onboarding/finish-invoice.svg'
 ];
 
 // Helper to ensure only valid HTTP/HTTPS URLs are passed to CacheStorage

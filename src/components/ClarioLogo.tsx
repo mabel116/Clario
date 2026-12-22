@@ -10,18 +10,18 @@ export interface ClarioLogoProps {
 const SIZE_STYLES = {
   sm: {
     gap: 'gap-2',
-    mark: 'h-4 w-4',
-    text: 'text-[14px] leading-none tracking-[0.12em]',
+    mark: 'h-7 w-7',
+    text: 'text-[17px] leading-none font-semibold tracking-[-0.02em]',
   },
   md: {
     gap: 'gap-2.5',
-    mark: 'h-[18px] w-[18px]',
-    text: 'text-[15px] leading-none tracking-[0.12em]',
+    mark: 'h-8 w-8',
+    text: 'text-[20px] leading-none font-semibold tracking-[-0.02em]',
   },
   lg: {
     gap: 'gap-3',
-    mark: 'h-6 w-6',
-    text: 'text-[19px] leading-none tracking-[0.12em]',
+    mark: 'h-9 w-9',
+    text: 'text-[22px] leading-none font-semibold tracking-[-0.02em]',
   },
 } as const;
 
@@ -32,43 +32,42 @@ export function ClarioLogo({
 }: ClarioLogoProps) {
   const styles = SIZE_STYLES[size];
   const isInverse = variant === 'inverse';
+  const badgeFill = isInverse ? '#FFFFFF' : '#2563EB';
+  const markFill = isInverse ? '#2563EB' : '#FFFFFF';
 
   return (
     <span className={cn('inline-flex items-center select-none shrink-0', styles.gap, className)}>
       <svg
-        width="18"
-        height="18"
-        viewBox="0 0 18 18"
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className={cn(
-          'shrink-0',
-          styles.mark,
-          isInverse ? 'text-white' : 'text-blue-600 dark:text-blue-500'
-        )}
+        className={cn('shrink-0', styles.mark)}
       >
+        <rect width="32" height="32" rx="6" fill={badgeFill} />
         <path
-          d="M6.49994 5.25838C7.23996 4.76393 8.10999 4.5 9 4.5V0C7.21998 0 5.47992 0.527841 3.99987 1.51677C2.51982 2.5057 1.36629 3.91131 0.68508 5.55583C0.00391579 7.20036 -0.17433 9.00999 0.172935 10.7558C0.520201 12.5016 1.37736 14.1053 2.63605 15.3639C3.8947 16.6226 5.49837 17.4798 7.24419 17.8271C8.99001 18.1743 10.7996 17.9961 12.4442 17.3149C14.0887 16.6337 15.4943 15.4802 16.4832 14.0001C17.4722 12.5201 18 10.78 18 9H13.5C13.5 9.89001 13.2361 10.76 12.7416 11.5001C12.2472 12.2401 11.5443 12.8169 10.7221 13.1575C9.89982 13.4981 8.99501 13.5872 8.1221 13.4135C7.24919 13.2399 6.44738 12.8113 5.81801 12.182C5.18868 11.5526 4.7601 10.7508 4.58649 9.8779C4.41284 9.00499 4.50194 8.10018 4.84254 7.27794C5.18315 6.45566 5.75991 5.75284 6.49994 5.25838Z"
+          d="M13.4999 12.2584C14.24 11.7639 15.11 11.5 16 11.5V7C14.22 7 12.4799 7.52784 10.9999 8.51677C9.51982 9.5057 8.36629 10.9113 7.68508 12.5558C7.00392 14.2004 6.82567 16.01 7.17294 17.7558C7.5202 19.5016 8.37736 21.1053 9.63605 22.3639C10.8947 23.6226 12.4984 24.4798 14.2442 24.8271C15.99 25.1743 17.7996 24.9961 19.4442 24.3149C21.0887 23.6337 22.4943 22.4802 23.4832 21.0001C24.4722 19.5201 25 17.78 25 16H20.5C20.5 16.89 20.2361 17.76 19.7416 18.5001C19.2472 19.2401 18.5443 19.8169 17.7221 20.1575C16.8998 20.4981 15.995 20.5872 15.1221 20.4135C14.2492 20.2399 13.4474 19.8113 12.818 19.182C12.1887 18.5526 11.7601 17.7508 11.5865 16.8779C11.4128 16.005 11.5019 15.1002 11.8425 14.2779C12.1831 13.4557 12.7599 12.7528 13.4999 12.2584Z"
           fillRule="evenodd"
           clipRule="evenodd"
-          fill="currentColor"
+          fill={markFill}
         />
         <path
-          d="M13.5 1.94906e-06C13.5 0.590951 13.6164 1.17611 13.8425 1.72208C14.0687 2.26804 14.4002 2.76412 14.818 3.18198C15.2359 3.59985 15.732 3.93131 16.2779 4.15746C16.8239 4.38361 17.4091 4.5 18 4.5L18 9C16.8181 9 15.6478 8.76722 14.5558 8.31492C13.4639 7.86263 12.4718 7.19969 11.6361 6.36395C10.8003 5.52825 10.1374 4.53609 9.68508 3.44415C9.23279 2.35222 9 1.1819 9 0L13.5 1.94906e-06Z"
+          d="M20.5 7C20.5 7.59095 20.6164 8.17611 20.8425 8.72208C21.0687 9.26804 21.4002 9.76412 21.818 10.182C22.2359 10.5998 22.732 10.9313 23.2779 11.1575C23.8239 11.3836 24.4091 11.5 25 11.5L25 16C23.8181 16 22.6478 15.7672 21.5558 15.3149C20.4639 14.8626 19.4718 14.1997 18.6361 13.3639C17.8003 12.5283 17.1374 11.5361 16.6851 10.4442C16.2328 9.35222 16 8.1819 16 7L20.5 7Z"
           fillRule="evenodd"
           clipRule="evenodd"
-          fill="currentColor"
+          fill={markFill}
         />
       </svg>
       <span
+        style={{ fontFamily: 'var(--font-instrument-sans), sans-serif' }}
         className={cn(
-          'font-bold uppercase',
           styles.text,
           isInverse ? 'text-white' : 'text-gray-900 dark:text-white'
         )}
       >
-        CLARIO
+        Clario
       </span>
     </span>
   );

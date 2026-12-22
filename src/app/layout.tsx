@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
+
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['600'],
+  variable: '--font-instrument-sans',
+  display: 'swap',
+});
 import { ThemeProvider } from "../components/ThemeProvider";
 import { AuthProvider } from "../lib/auth/provider";
 import { PowerSyncProvider } from "../lib/sync/provider";
@@ -40,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={instrumentSans.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
