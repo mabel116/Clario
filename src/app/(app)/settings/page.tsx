@@ -1,47 +1,254 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../../lib/auth/provider';
 import { useProfile } from '../../../lib/data/hooks';
 import { ProfileRepo } from '../../../lib/data/profile';
 import { useEntityReady } from '../../../lib/data/readiness';
 import { useSyncStatus } from '../../../lib/sync/hooks';
+import { useToast } from '../../../components/Toast';
 import { CURRENCIES } from '../../../lib/money';
+import { cn } from '../../../lib/utils';
 import {
   Check,
+  ChevronDown,
   RefreshCw,
-  AlertCircle,
-  Building,
-  MapPin,
-  BadgeDollarSign,
-  Wifi,
-  WifiOff,
-  Cloud,
-  LogOut,
-  AlertTriangle,
-  X
+  Search,
+  X,
 } from 'lucide-react';
+
+const SUPPORTED_CURRENCIES = Object.values(CURRENCIES).map((c) => ({
+  code: c.code,
+  name: c.name,
+  symbol: c.symbol,
+  label: `${c.code} - ${c.name} (${c.symbol})`,
+}));
+
+const SECONDARY_BUTTON_CLASS =
+  'bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 transition-colors cursor-pointer outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/20 disabled:opacity-50 disabled:pointer-events-none';
+
+const FIELD_INPUT_CLASS =
+  'w-full rounded-lg bg-[#F9FAFB] dark:bg-[#1c1c21] border border-gray-200 dark:border-[#2e2e35] text-base sm:text-[14px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 dark:focus:border-blue-500 dark:focus:ring-blue-500/20 transition-colors';
 
 export default function SettingsPage() {
   return <SettingsForm />;
 }
 
-const SUPPORTED_CURRENCIES = Object.values(CURRENCIES).map((c) => ({
-  code: c.code,
-  name: `${c.name} (${c.symbol})`
-}));
+function BusinessProfileSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading profile settings" className="animate-pulse">
+      <div className="p-5 sm:p-6 space-y-5">
+        <div className="space-y-1.5">
+          <div className="h-3.5 w-28 rounded bg-gray-100 dark:bg-[#1c1c21]" />
+          <div className="h-11 sm:h-10 w-full rounded-lg bg-gray-100 dark:bg-[#1c1c21]" />
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-3.5 w-32 rounded bg-gray-100 dark:bg-[#1c1c21]" />
+          <div className="h-24 w-full rounded-lg bg-gray-100 dark:bg-[#1c1c21]" />
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-3.5 w-28 rounded bg-gray-100 dark:bg-[#1c1c21]" />
+          <div className="h-11 sm:h-10 w-full rounded-lg bg-gray-100 dark:bg-[#1c1c21]" />
+          <div className="h-3 w-64 max-w-full rounded bg-gray-100 dark:bg-[#1c1c21] mt-1" />
+        </div>
+      </div>
+      <div className="bg-gray-50/80 dark:bg-[#121215] border-t border-gray-100 dark:border-[#27272a] px-5 sm:px-6 py-3.5 rounded-b-2xl flex items-center justify-end">
+        <div className="h-11 sm:h-9 w-32 rounded-xl bg-gray-200/80 dark:bg-[#222226]" />
+      </div>
+    </div>
+  );
+}
+
+function SignOutWarningModal({
+  pendingUploads,
+  isSigningOut,
+  onCancel,
+  onConfirm,
+}: {
+  pendingUploads: number;
+  isSigningOut: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const [isMounted, setIsMounted] = useState(false);
+  const dragStartY = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSigningOut) {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSigningOut, onCancel]);
+
+  if (!isMounted) return null;
+
+  return createPortal(
+    <div
+      onClick={() => {
+        if (!isSigningOut) onCancel();
+      }}
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 touch-none overscroll-none"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="signout-warning-title"
+        onClick={(e) => e.stopPropagation()}
+        style={
+          dragOffsetY > 0
+            ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none' }
+            : undefined
+        }
+        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#18181b] border-t sm:border border-gray-200 dark:border-[#27272a] shadow-none overflow-hidden touch-auto text-left font-sans"
+      >
+        {/* Mobile Drag Handle */}
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70 && !isSigningOut) {
+              onCancel();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="sm:hidden pt-2.5 pb-1 cursor-grab active:cursor-grabbing shrink-0"
+        >
+          <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-zinc-700 mx-auto" />
+        </div>
+
+        {/* Header */}
+        <div
+          onTouchStart={(e) => {
+            dragStartY.current = e.touches[0].clientY;
+          }}
+          onTouchMove={(e) => {
+            if (dragStartY.current !== null) {
+              const delta = Math.max(0, e.touches[0].clientY - dragStartY.current);
+              setDragOffsetY(delta);
+            }
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 70 && !isSigningOut) {
+              onCancel();
+            }
+            setDragOffsetY(0);
+            dragStartY.current = null;
+          }}
+          className="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-[#27272a] flex items-center justify-between gap-4 shrink-0"
+        >
+          <h3
+            id="signout-warning-title"
+            className="text-[17px] leading-[22px] font-semibold text-gray-900 dark:text-white"
+          >
+            Unsynced changes on this device
+          </h3>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isSigningOut) onCancel();
+            }}
+            disabled={isSigningOut}
+            aria-label="Close"
+            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#222226] dark:hover:bg-[#2c2c32] text-gray-700 dark:text-zinc-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+          >
+            <X className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-5 sm:px-6 py-5 space-y-3">
+          <p className="text-[14px] leading-[22px] text-gray-600 dark:text-zinc-300 text-pretty">
+            You have{' '}
+            <span className="font-semibold text-gray-900 dark:text-white tabular-nums">
+              {pendingUploads} unsynced {pendingUploads === 1 ? 'change' : 'changes'}
+            </span>{' '}
+            saved on this device that have not finished syncing yet.
+          </p>
+          <p className="rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 px-4 py-3 text-[13px] leading-[20px] text-amber-800 dark:text-amber-300">
+            Signing out clears this device&apos;s local data for security. Any changes that have not synced will be permanently lost.
+          </p>
+          <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400">
+            Reconnect to the internet and wait for sync to finish if you want to keep these changes.
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 sm:px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:py-4 border-t border-gray-100 dark:border-[#27272a] bg-gray-50/80 dark:bg-[#121215] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSigningOut}
+            className={cn(
+              'min-h-[44px] sm:h-10 px-4 rounded-xl text-[13px] font-medium inline-flex items-center justify-center',
+              SECONDARY_BUTTON_CLASS
+            )}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isSigningOut}
+            className="min-h-[44px] sm:h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 dark:border-rose-500/20 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {isSigningOut && <RefreshCw className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
+            <span>{isSigningOut ? 'Signing out...' : 'Sign Out Anyway'}</span>
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 function SettingsForm() {
   const { user, signOut } = useAuth();
   const { data: profile } = useProfile();
   const { connected, pendingUploads, lastSyncedAt } = useSyncStatus();
+  const { showToast } = useToast();
 
   // ADR 036 entity readiness gate: holds loading skeleton until profile exists on disk or genuine 404 confirmed
-  const { isReady, isLoading: isEntityLoading } = useEntityReady(
+  const { isLoading: isEntityLoading } = useEntityReady(
     Boolean(profile),
     () => ProfileRepo.exists(user?.id),
     user?.id
   );
+
+  // 75ms Skeleton Deferral (ADR 036 Zero-CLS)
+  const isProfileLoading = isEntityLoading && !profile;
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  useEffect(() => {
+    if (!isProfileLoading) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setShowSkeleton(true);
+    }, 75);
+    return () => clearTimeout(timer);
+  }, [isProfileLoading]);
 
   // Form State
   const [businessName, setBusinessName] = useState('');
@@ -49,8 +256,12 @@ function SettingsForm() {
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
 
   const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Currency Picker Popover State
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState('');
+  const currencyRef = useRef<HTMLDivElement>(null);
+  const currencySearchInputRef = useRef<HTMLInputElement>(null);
 
   // Sign out warning modal state
   const [showSignOutWarning, setShowSignOutWarning] = useState(false);
@@ -64,28 +275,85 @@ function SettingsForm() {
     if (profile && !isDirtyRef.current) {
       setBusinessName(profile.business_name || '');
       setBusinessAddress(profile.business_address || '');
-      setDefaultCurrency(profile.default_currency || 'USD');
+      setDefaultCurrency((profile.default_currency || 'USD').toUpperCase());
     }
   }, [profile]);
 
+  // Close currency popover on outside click / Escape
+  useEffect(() => {
+    if (!isCurrencyOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (currencyRef.current && !currencyRef.current.contains(e.target as Node)) {
+        setIsCurrencyOpen(false);
+        setCurrencySearch('');
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsCurrencyOpen(false);
+        setCurrencySearch('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isCurrencyOpen]);
+
+  // Focus search input when currency popover opens
+  useEffect(() => {
+    if (isCurrencyOpen) {
+      const raf = window.requestAnimationFrame(() => {
+        currencySearchInputRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [isCurrencyOpen]);
+
+  const savedBusinessName = profile?.business_name || '';
+  const savedBusinessAddress = profile?.business_address || '';
+  const savedDefaultCurrency = (profile?.default_currency || 'USD').toUpperCase();
+
+  const hasChanges =
+    Boolean(profile) &&
+    (businessName !== savedBusinessName ||
+      businessAddress !== savedBusinessAddress ||
+      defaultCurrency !== savedDefaultCurrency);
+
+  const selectedCurrency = useMemo(
+    () => SUPPORTED_CURRENCIES.find((c) => c.code === defaultCurrency) || null,
+    [defaultCurrency]
+  );
+
+  const filteredCurrencies = useMemo(() => {
+    const q = currencySearch.trim().toLowerCase();
+    if (!q) return SUPPORTED_CURRENCIES;
+    return SUPPORTED_CURRENCIES.filter(
+      (c) =>
+        c.code.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.symbol.toLowerCase().includes(q)
+    );
+  }, [currencySearch]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    setSaveSuccess(false);
-    setSaveError(null);
+    if (!hasChanges || isSaving) return;
 
+    setIsSaving(true);
     try {
       await ProfileRepo.update({
         business_name: businessName,
         business_address: businessAddress,
-        default_currency: defaultCurrency
+        default_currency: defaultCurrency,
       });
       isDirtyRef.current = false;
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 4000);
+      showToast('Settings saved locally', 'success');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update profile settings.';
-      setSaveError(msg);
+      showToast(msg, 'info');
     } finally {
       setIsSaving(false);
     }
@@ -105,6 +373,8 @@ function SettingsForm() {
       await signOut();
     } catch (err: unknown) {
       console.error('Sign out failed:', err);
+      const msg = err instanceof Error ? err.message : 'Failed to sign out.';
+      showToast(msg, 'info');
     } finally {
       setIsSigningOut(false);
       setShowSignOutWarning(false);
@@ -112,280 +382,324 @@ function SettingsForm() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header Title */}
+    <div className="max-w-5xl space-y-6 pb-12 font-sans text-left">
+      {/* Page Heading */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-white">Settings</h1>
-        <p className="text-sm text-slate-400 mt-1">Manage your freelance profile settings and monitor sync status</p>
+        <h1 className="text-[20px] leading-[28px] font-semibold tracking-tight text-gray-900 dark:text-white">
+          Settings
+        </h1>
+        <p className="text-[13px] leading-[20px] font-normal text-gray-500 dark:text-zinc-400 mt-1">
+          Manage your business profile, sync status, and account.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left/Middle Column: Edit Profile Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-slate-900 bg-slate-900/20 p-6 backdrop-blur-xl">
-            <h3 className="text-lg font-bold text-white mb-6">Business Profile</h3>
+      {/* Option A Split-Row Sections */}
+      <div className="divide-y divide-gray-200 dark:divide-[#27272a]">
+        {/* Section 1: Business Profile */}
+        <section className="py-6 sm:py-8 first:pt-2 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 lg:gap-8 items-start">
+          <div className="min-w-0">
+            <h2 className="text-[15px] leading-[22px] font-semibold text-gray-900 dark:text-white">
+              Business Profile
+            </h2>
+            <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400 mt-1">
+              Shown on invoices and exported PDFs.
+            </p>
+          </div>
 
-            {isEntityLoading && !profile ? (
-              /* Geometry-matched structured skeleton preventing layout pop */
-              <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading profile settings">
-                {/* Business Name Field Skeleton */}
-                <div className="space-y-2">
-                  <div className="h-4 w-48 rounded bg-slate-800/60" />
-                  <div className="h-12 w-full rounded-lg border border-slate-800/60 bg-slate-950/60" />
-                </div>
-
-                {/* Business Address Field Skeleton */}
-                <div className="space-y-2">
-                  <div className="h-4 w-36 rounded bg-slate-800/60" />
-                  <div className="h-24 w-full rounded-lg border border-slate-800/60 bg-slate-950/60" />
-                </div>
-
-                {/* Default Currency Field Skeleton */}
-                <div className="space-y-2">
-                  <div className="h-4 w-44 rounded bg-slate-800/60" />
-                  <div className="h-12 w-full rounded-lg border border-slate-800/60 bg-slate-950/60" />
-                  <div className="h-3.5 w-72 rounded bg-slate-800/40 mt-1" />
-                </div>
-
-                {/* Save Button Skeleton */}
-                <div className="pt-2">
-                  <div className="h-11 w-36 rounded-lg bg-indigo-900/40 border border-indigo-500/20" />
-                </div>
-              </div>
+          <div className="min-w-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] rounded-2xl shadow-none">
+            {isProfileLoading ? (
+              showSkeleton ? (
+                <BusinessProfileSkeleton />
+              ) : (
+                <div className="min-h-[320px] opacity-0" aria-busy="true" />
+              )
             ) : (
-              <form onSubmit={handleSave} className="space-y-6">
-                {/* Business Name */}
-                <div className="space-y-2">
-                  <label htmlFor="businessName" className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                    <Building className="h-4.5 w-4.5 text-slate-500" />
-                    Business Name / Freelancer Name
-                  </label>
-                  <input
-                    id="businessName"
-                    type="text"
-                    value={businessName}
-                    onChange={(e) => {
-                      isDirtyRef.current = true;
-                      setBusinessName(e.target.value);
-                    }}
-                    placeholder="e.g. Acme Creative Agency or Jane Doe Studio"
-                    className="block w-full rounded-lg border border-slate-800 bg-slate-950/60 py-3 px-4 text-sm text-white placeholder-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none transition"
-                  />
-                </div>
-
-                {/* Business Address */}
-                <div className="space-y-2">
-                  <label htmlFor="businessAddress" className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                    <MapPin className="h-4.5 w-4.5 text-slate-500" />
-                    Business Address
-                  </label>
-                  <textarea
-                    id="businessAddress"
-                    rows={3}
-                    value={businessAddress}
-                    onChange={(e) => {
-                      isDirtyRef.current = true;
-                      setBusinessAddress(e.target.value);
-                    }}
-                    placeholder="Enter business address displayed on your invoices..."
-                    className="block w-full rounded-lg border border-slate-800 bg-slate-950/60 py-3 px-4 text-sm text-white placeholder-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none transition resize-none"
-                  />
-                </div>
-
-                {/* Default Currency */}
-                <div className="space-y-2">
-                  <label htmlFor="defaultCurrency" className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                    <BadgeDollarSign className="h-4.5 w-4.5 text-slate-500" />
-                    Default Invoice Currency
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="defaultCurrency"
-                      value={defaultCurrency}
+              <form onSubmit={handleSave}>
+                <div className="p-5 sm:p-6 space-y-5">
+                  {/* Business Name */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="businessName"
+                      className="block text-[13px] font-medium text-gray-700 dark:text-zinc-300"
+                    >
+                      Business name
+                    </label>
+                    <input
+                      id="businessName"
+                      type="text"
+                      value={businessName}
                       onChange={(e) => {
                         isDirtyRef.current = true;
-                        setDefaultCurrency(e.target.value);
+                        setBusinessName(e.target.value);
                       }}
-                      className="block w-full rounded-lg border border-slate-800 bg-slate-950/60 py-3 px-4 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none transition appearance-none"
-                    >
-                      {SUPPORTED_CURRENCIES.map((curr) => (
-                        <option key={curr.code} value={curr.code} className="bg-slate-950 text-white">
-                          {curr.code} - {curr.name}
-                        </option>
-                      ))}
-                    </select>
-                    {/* Custom Arrow */}
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-slate-500">
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
+                      placeholder="e.g. Acme Creative Agency or Jane Doe Studio"
+                      className={cn(FIELD_INPUT_CLASS, 'min-h-[44px] sm:h-10 px-3.5')}
+                    />
                   </div>
-                  <p className="text-xs text-slate-500">This pre-fills the currency selection when generating new clients and invoices.</p>
+
+                  {/* Business Address */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="businessAddress"
+                      className="block text-[13px] font-medium text-gray-700 dark:text-zinc-300"
+                    >
+                      Business address
+                    </label>
+                    <textarea
+                      id="businessAddress"
+                      rows={3}
+                      value={businessAddress}
+                      onChange={(e) => {
+                        isDirtyRef.current = true;
+                        setBusinessAddress(e.target.value);
+                      }}
+                      placeholder="Enter the address displayed on your invoices..."
+                      className={cn(FIELD_INPUT_CLASS, 'px-3.5 py-2.5 resize-none')}
+                    />
+                  </div>
+
+                  {/* Default Currency (Custom Searchable Popover) */}
+                  <div className="space-y-1.5" ref={currencyRef}>
+                    <label
+                      htmlFor="defaultCurrency"
+                      className="block text-[13px] font-medium text-gray-700 dark:text-zinc-300"
+                    >
+                      Default currency
+                    </label>
+                    <div className="relative">
+                      <button
+                        id="defaultCurrency"
+                        type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded={isCurrencyOpen}
+                        onClick={() => {
+                          setIsCurrencyOpen((prev) => {
+                            if (prev) setCurrencySearch('');
+                            return !prev;
+                          });
+                        }}
+                        className={cn(
+                          'w-full min-h-[44px] sm:h-10 px-3.5 rounded-lg bg-[#F9FAFB] dark:bg-[#1c1c21] border text-base sm:text-[14px] font-medium text-gray-900 dark:text-white flex items-center justify-between gap-2 text-left transition-colors cursor-pointer outline-none',
+                          isCurrencyOpen
+                            ? 'border-gray-300 dark:border-zinc-600'
+                            : 'border-gray-200 dark:border-[#2e2e35] focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/15 dark:focus-visible:border-blue-500 dark:focus-visible:ring-blue-500/20'
+                        )}
+                      >
+                        <span className="truncate">
+                          {selectedCurrency ? selectedCurrency.label : defaultCurrency}
+                        </span>
+                        <ChevronDown
+                          className={cn(
+                            'h-4 w-4 text-gray-400 dark:text-zinc-500 shrink-0 transition-transform',
+                            isCurrencyOpen && 'rotate-180'
+                          )}
+                          strokeWidth={2}
+                        />
+                      </button>
+
+                      {isCurrencyOpen && (
+                        <div
+                          data-popover="true"
+                          className="relative sm:absolute z-30 left-0 right-0 mt-1.5 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] overflow-hidden shadow-none"
+                        >
+                          <div className="p-2 border-b border-gray-100 dark:border-[#27272a]">
+                            <div className="relative">
+                              <Search
+                                className="h-3.5 w-3.5 text-gray-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                strokeWidth={2}
+                              />
+                              <input
+                                ref={currencySearchInputRef}
+                                type="text"
+                                value={currencySearch}
+                                onChange={(e) => setCurrencySearch(e.target.value)}
+                                placeholder="Search currency..."
+                                aria-label="Search currency"
+                                className="w-full min-h-[40px] sm:h-9 pl-8 pr-3 rounded-lg bg-[#F9FAFB] dark:bg-[#1c1c21] border border-gray-200 dark:border-[#2e2e35] text-base sm:text-[13px] font-medium text-gray-900 dark:text-white placeholder:font-normal placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 dark:focus:border-blue-500 dark:focus:ring-blue-500/20"
+                              />
+                            </div>
+                          </div>
+
+                          <div
+                            role="listbox"
+                            aria-labelledby="defaultCurrency"
+                            className="max-h-[260px] overflow-y-auto overscroll-contain p-1.5 space-y-0.5"
+                          >
+                            {filteredCurrencies.length === 0 ? (
+                              <p className="px-3 py-3 text-[13px] text-gray-500 dark:text-zinc-400 text-center">
+                                No matching currencies found.
+                              </p>
+                            ) : (
+                              filteredCurrencies.map((curr) => {
+                                const isSelected = curr.code === defaultCurrency;
+                                return (
+                                  <button
+                                    key={curr.code}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    onClick={() => {
+                                      isDirtyRef.current = true;
+                                      setDefaultCurrency(curr.code);
+                                      setIsCurrencyOpen(false);
+                                      setCurrencySearch('');
+                                    }}
+                                    className={cn(
+                                      'w-full min-h-[44px] sm:min-h-[36px] px-3 py-2 rounded-lg text-left text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer',
+                                      isSelected
+                                        ? 'bg-gray-100 dark:bg-[#222226] text-gray-900 dark:text-white font-medium'
+                                        : 'text-gray-700 dark:text-zinc-300 font-normal hover:bg-gray-50 dark:hover:bg-[#222226]'
+                                    )}
+                                  >
+                                    <span className="truncate">{curr.label}</span>
+                                    {isSelected && (
+                                      <Check
+                                        className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0"
+                                        strokeWidth={2}
+                                      />
+                                    )}
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[12px] leading-[18px] text-gray-500 dark:text-zinc-400">
+                      Used as the default when creating new clients and invoices.
+                    </p>
+                  </div>
                 </div>
 
-                {/* Save Button Row with Fixed Geometry Feedback */}
-                <div className="pt-2 flex flex-wrap items-center gap-4">
+                {/* Footer Shelf */}
+                <div className="bg-gray-50/80 dark:bg-[#121215] border-t border-gray-100 dark:border-[#27272a] px-5 sm:px-6 py-3.5 rounded-b-2xl flex items-center justify-end">
                   <button
                     type="submit"
-                    disabled={isSaving}
-                    className="inline-flex justify-center items-center gap-2 rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-950 transition disabled:opacity-50"
+                    disabled={isSaving || !hasChanges}
+                    className="min-h-[44px] sm:h-9 px-4 rounded-xl text-[13px] font-medium bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
                   >
-                    {isSaving ? (
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                    ) : (
-                      'Save Changes'
-                    )}
+                    {isSaving && <RefreshCw className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
+                    <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
                   </button>
-
-                  {saveSuccess && (
-                    <div className="flex items-center gap-2 rounded-lg bg-emerald-950/40 border border-emerald-900/50 py-2 px-3 text-xs font-semibold text-emerald-400 animate-fade-in">
-                      <Check className="h-4 w-4 text-emerald-400" />
-                      <span>Settings saved locally</span>
-                    </div>
-                  )}
-
-                  {saveError && (
-                    <div className="flex items-center gap-2 rounded-lg bg-red-950/40 border border-red-900/50 py-2 px-3 text-xs font-semibold text-red-400 animate-fade-in">
-                      <AlertCircle className="h-4 w-4 text-red-400" />
-                      <span>{saveError}</span>
-                    </div>
-                  )}
                 </div>
               </form>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Right Column: Sync Status & Account widgets */}
-        <div className="space-y-6">
-          {/* Sync Engine Status Card */}
-          <div className="rounded-2xl border border-slate-900 bg-slate-900/20 p-6 backdrop-blur-xl space-y-6">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2.5">
-              <Cloud className="h-5 w-5 text-indigo-400" />
-              Sync Engine Status
-            </h3>
+        {/* Section 2: Data & Sync */}
+        <section className="py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 lg:gap-8 items-start">
+          <div className="min-w-0">
+            <h2 className="text-[15px] leading-[22px] font-semibold text-gray-900 dark:text-white">
+              Data &amp; Sync
+            </h2>
+            <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400 mt-1">
+              Local-first storage and background sync status.
+            </p>
+          </div>
 
-            {/* Sync State Badge */}
-            <div className="flex items-center gap-3">
+          <div className="min-w-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] rounded-2xl overflow-hidden shadow-none">
+            {/* Top Status Shelf */}
+            <div className="bg-gray-50/80 dark:bg-[#121215] border-b border-gray-100 dark:border-[#27272a] px-5 sm:px-6 py-3 flex items-center justify-between gap-3">
+              <span className="text-[12px] font-medium text-gray-500 dark:text-zinc-400">
+                Status
+              </span>
               {connected ? (
-                <div className="inline-flex items-center gap-2 rounded-full bg-emerald-950/40 border border-emerald-800/40 px-3 py-1.5 text-xs font-semibold text-emerald-400">
-                  <Wifi className="h-4 w-4 text-emerald-400" />
-                  Online & Connected
-                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Connected
+                </span>
               ) : (
-                <div className="inline-flex items-center gap-2 rounded-full bg-amber-950/40 border border-amber-800/40 px-3 py-1.5 text-xs font-semibold text-amber-400">
-                  <WifiOff className="h-4 w-4 text-amber-400" />
-                  Offline Mode
-                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  Offline
+                </span>
               )}
             </div>
 
-            {/* Sync Properties */}
-            <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-400 font-medium">Pending changes:</span>
-                {pendingUploads > 0 ? (
-                  <span className="text-amber-400 font-bold animate-pulse">{pendingUploads} changes queued</span>
-                ) : (
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                    <Check className="h-4.5 w-4.5" /> All changes synced
-                  </span>
-                )}
+            {/* Body */}
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[12px] text-gray-500 dark:text-zinc-400">
+                    Pending changes
+                  </p>
+                  {pendingUploads > 0 ? (
+                    <p className="text-[14px] font-medium text-amber-700 dark:text-amber-400 tabular-nums">
+                      {pendingUploads} {pendingUploads === 1 ? 'change' : 'changes'} pending
+                    </p>
+                  ) : (
+                    <p className="text-[14px] font-medium text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1.5">
+                      <Check className="h-4 w-4 shrink-0" strokeWidth={2} />
+                      <span>All changes synced</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[12px] text-gray-500 dark:text-zinc-400">
+                    Last synced
+                  </p>
+                  <p className="text-[14px] font-medium text-gray-900 dark:text-white tabular-nums">
+                    {lastSyncedAt ? lastSyncedAt.toLocaleTimeString() : 'Not yet synced'}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-400 font-medium">Last synced:</span>
-                <span className="text-slate-300 font-semibold tabular-nums">
-                  {lastSyncedAt ? lastSyncedAt.toLocaleTimeString() : 'Never'}
-                </span>
-              </div>
-            </div>
-
-            <div className="h-px bg-slate-900"></div>
-
-            <div className="text-xs text-slate-500 leading-relaxed space-y-1">
-              <p>Clario keeps a complete local cache of your client, invoice, and payment information.</p>
-              <p className="font-semibold text-slate-400">Any modifications made offline will automatically sync with Supabase replication as soon as you reconnect to internet.</p>
+              <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400 pt-3 border-t border-gray-100 dark:border-[#27272a]">
+                Changes save to this device first and sync automatically when you&apos;re online.
+              </p>
             </div>
           </div>
+        </section>
 
-          {/* Account & Session Card (PRD Prompt 5 Task 4) */}
-          <div className="rounded-2xl border border-slate-900 bg-slate-900/20 p-6 backdrop-blur-xl space-y-4">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2.5">
-              <LogOut className="h-5 w-5 text-indigo-400" />
-              Account & Session
-            </h3>
+        {/* Section 3: Account */}
+        <section className="py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 lg:gap-8 items-start">
+          <div className="min-w-0">
+            <h2 className="text-[15px] leading-[22px] font-semibold text-gray-900 dark:text-white">
+              Account
+            </h2>
+            <p className="text-[13px] leading-[20px] text-gray-500 dark:text-zinc-400 mt-1">
+              Your signed-in Clario account on this device.
+            </p>
+          </div>
 
-            <div className="space-y-1 text-left">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Signed in as</span>
-              <p className="text-sm font-medium text-white truncate">{user?.email || 'Authenticated User'}</p>
+          <div className="min-w-0 bg-white dark:bg-[#18181b] border border-gray-200 dark:border-[#27272a] rounded-2xl overflow-hidden shadow-none p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[12px] text-gray-500 dark:text-zinc-400">
+                Signed in as
+              </p>
+              <p className="text-[14px] font-medium text-gray-900 dark:text-white truncate">
+                {user?.email || 'Authenticated User'}
+              </p>
             </div>
 
-            <div className="pt-2">
+            <div className="shrink-0">
               <button
                 type="button"
                 onClick={handleSignOutClick}
                 disabled={isSigningOut}
-                className="w-full inline-flex justify-center items-center gap-2 rounded-lg border border-red-900/40 bg-red-950/20 px-4 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-950/40 hover:text-red-300 transition disabled:opacity-50"
+                className={cn(
+                  'w-full sm:w-auto min-h-[44px] sm:h-9 px-3.5 rounded-xl text-[13px] font-medium inline-flex items-center justify-center',
+                  SECONDARY_BUTTON_CLASS
+                )}
               >
-                <LogOut className="h-4 w-4" />
                 {isSigningOut ? 'Signing out...' : 'Sign Out'}
               </button>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Pending Uploads Sign-Out Warning Dialog Modal */}
+      {/* Pending Uploads Sign-Out Warning Modal */}
       {showSignOutWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md rounded-3xl border border-slate-900 bg-slate-950 p-6 shadow-2xl space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-amber-400" />
-                <h3 className="text-lg font-bold text-white">Unsynced Changes Warning</h3>
-              </div>
-              <button
-                onClick={() => setShowSignOutWarning(false)}
-                className="p-1 rounded-lg text-slate-500 hover:text-white transition"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-left text-xs text-slate-400">
-              <p>
-                You have <span className="font-bold text-amber-400">{pendingUploads} unsaved offline {pendingUploads === 1 ? 'change' : 'changes'}</span> queued on this device that have not yet synced with the cloud.
-              </p>
-              <p className="rounded-xl border border-amber-900/30 bg-amber-950/10 p-3 text-amber-300/90 leading-relaxed">
-                Signing out will clear this device&apos;s local database for security. Any changes made offline that have not finished syncing will be permanently lost.
-              </p>
-              <p>
-                To keep your changes, click <span className="text-white font-semibold">Cancel</span>, connect to the internet, and allow the sync to complete before signing out.
-              </p>
-            </div>
-
-            <div className="pt-2 flex justify-end gap-3 border-t border-slate-900">
-              <button
-                type="button"
-                onClick={() => setShowSignOutWarning(false)}
-                disabled={isSigningOut}
-                className="px-4 py-2.5 rounded-lg border border-slate-800 text-sm font-semibold text-slate-400 hover:text-white transition"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={executeSignOut}
-                disabled={isSigningOut}
-                className="px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-50 text-sm font-semibold text-white transition shadow-lg shadow-red-600/20"
-              >
-                {isSigningOut ? 'Signing out...' : 'Sign Out Anyway'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <SignOutWarningModal
+          pendingUploads={pendingUploads}
+          isSigningOut={isSigningOut}
+          onCancel={() => setShowSignOutWarning(false)}
+          onConfirm={executeSignOut}
+        />
       )}
     </div>
   );
