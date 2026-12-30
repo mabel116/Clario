@@ -21,6 +21,7 @@ import {
 } from '../../../components/ui/dropdown-menu';
 import { useToast } from '../../../components/Toast';
 import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
+import { PaginationBar } from '../../../components/PaginationBar';
 import { useModalScrollLock } from '../../../lib/modal-lock';
 import {
   buildListScrollKey,
@@ -33,8 +34,6 @@ import {
   Plus,
   Search,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Check,
   X,
   MoreVertical,
@@ -145,16 +144,6 @@ function matchesDateFilter(dateStr: string | null | undefined, filter: PaymentDa
   if (filter === 'last_30_days') return diffDays >= 0 && diffDays <= 30;
   if (filter === 'this_year') return target.getFullYear() === today.getFullYear();
   return true;
-}
-
-function getPaginationPages(current: number, total: number): Array<number | 'ellipsis'> {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  if (current <= 3 || current >= total - 2) {
-    return [1, 2, 3, 'ellipsis', total - 2, total - 1, total];
-  }
-  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
 }
 
 function PaymentsSkeleton() {
@@ -1759,134 +1748,15 @@ function PaymentsContent() {
                 })}
               </div>
 
-              {/* Desktop Pagination Footer */}
-              <div className="hidden sm:flex -mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 items-center justify-between gap-4">
-                {/* Left: Rows per page */}
-                <div className="flex items-center gap-2 text-[13px] text-gray-700 dark:text-zinc-300">
-                  <span>Show</span>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="h-8 px-2.5 rounded-lg text-[13px] font-medium text-gray-900 dark:text-white inline-flex items-center gap-1.5 border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] transition-colors outline-none focus:outline-none cursor-pointer">
-                      <span>{rowsPerPage}</span>
-                      <ChevronDown className="h-3.5 w-3.5 text-gray-500 dark:text-zinc-400" strokeWidth={2} />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="start"
-                      sideOffset={6}
-                      collisionPadding={16}
-                      className="min-w-[80px] p-1 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] shadow-none z-30"
-                    >
-                      {[10, 25, 50].map((num) => (
-                        <DropdownMenuItem
-                          key={num}
-                          onClick={() => setRowsPerPage(num)}
-                          className={cn(
-                            'flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] leading-none cursor-pointer',
-                            rowsPerPage === num
-                              ? 'font-medium text-gray-900 dark:text-white bg-gray-50 dark:bg-[#222226]'
-                              : 'font-normal text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#222226]'
-                          )}
-                        >
-                          <span>{num}</span>
-                          {rowsPerPage === num && (
-                            <Check className="h-3.5 w-3.5 text-gray-900 dark:text-white shrink-0" strokeWidth={2} />
-                          )}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <span>rows per page</span>
-                </div>
-
-                {/* Center: Page numbers */}
-                <div className="flex items-center gap-1">
-                  {getPaginationPages(safePage, totalPages).map((pageNum, idx) => {
-                    if (pageNum === 'ellipsis') {
-                      return (
-                        <span
-                          key={`ellipsis-${idx}`}
-                          className="min-w-[32px] h-8 px-2 flex items-center justify-center text-[13px] text-gray-700 dark:text-zinc-300 select-none"
-                        >
-                          ...
-                        </span>
-                      );
-                    }
-                    const isActive = pageNum === safePage;
-                    return (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={cn(
-                          'min-w-[32px] h-8 px-2 rounded-lg text-[13px] font-medium tabular-nums transition-colors cursor-pointer',
-                          isActive
-                            ? 'bg-gray-100 dark:bg-[#222226] text-gray-900 dark:text-white border border-transparent shadow-none'
-                            : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#1c1c21]'
-                        )}
-                        aria-current={isActive ? 'page' : undefined}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Right: Previous & Next */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                    disabled={safePage <= 1}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-none focus:outline-none"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
-                    <span>Previous</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                    disabled={safePage >= totalPages}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-none focus:outline-none"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Mobile Pagination Footer (only when filtered rows exceed rowsPerPage) */}
-              {filteredPayments.length > rowsPerPage && (
-                <div className="sm:hidden border-t border-gray-200 dark:border-[#27272a] pt-4 mt-4 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                    disabled={safePage <= 1}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-[13px] font-medium disabled:opacity-40 disabled:pointer-events-none tap-target',
-                      SECONDARY_SURFACE_CLASS
-                    )}
-                  >
-                    <ChevronLeft className="h-4 w-4" strokeWidth={2} />
-                    <span>Previous</span>
-                  </button>
-
-                  <span className="text-[12px] font-medium text-gray-500 dark:text-zinc-400 tabular-nums">
-                    Page {safePage} of {totalPages}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                    disabled={safePage >= totalPages}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-[13px] font-medium disabled:opacity-40 disabled:pointer-events-none tap-target',
-                      SECONDARY_SURFACE_CLASS
-                    )}
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                </div>
-              )}
+              <PaginationBar
+                currentPage={safePage}
+                totalPages={totalPages}
+                pageSize={rowsPerPage}
+                pageSizeOptions={[10, 25, 50]}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setRowsPerPage}
+                showMobile={filteredPayments.length > rowsPerPage}
+              />
             </>
           ) : (
             /* Filtered Empty State */

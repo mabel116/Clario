@@ -11,6 +11,7 @@ import { useDataReady } from '../../../lib/data/readiness';
 import { Money } from '../../../components/ui/money';
 import { FinishInvoiceIllustration } from '../../../components/OnboardingIllustrations';
 import { RecordPaymentModal } from '../../../components/RecordPaymentModal';
+import { PaginationBar } from '../../../components/PaginationBar';
 import { useToast } from '../../../components/Toast';
 import { useModalScrollLock } from '../../../lib/modal-lock';
 import { DatePickerPopover } from '../../../components/ui/DatePickerPopover';
@@ -27,8 +28,6 @@ import {
   ArrowLeft,
   Search,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Check,
   MoreVertical,
   Eye,
@@ -165,19 +164,6 @@ function formatDate(dateStr: string | null | undefined): string {
   } catch {
     return dateStr;
   }
-}
-
-function getPaginationPages(currentPage: number, totalPages: number): (number | 'ellipsis')[] {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  if (currentPage <= 4) {
-    return [1, 2, 3, 4, 5, 'ellipsis', totalPages];
-  }
-  if (currentPage >= totalPages - 3) {
-    return [1, 'ellipsis', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-  }
-  return [1, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages];
 }
 
 function InvoicesSkeleton() {
@@ -1280,122 +1266,15 @@ function InvoicesListContent() {
                 })}
               </div>
 
-              {/* Pagination Footer Bar */}
               {filteredInvoices.length > 0 && (
-                <>
-                  <div className="hidden md:flex -mx-4 sm:-mx-6 lg:-mx-8 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 px-4 sm:px-6 lg:px-8 items-center justify-between gap-4">
-                  {/* Left: Show rows per page */}
-                  <div className="flex items-center gap-2 text-[13px] text-gray-600 dark:text-zinc-400">
-                    <span>Show</span>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-900 dark:text-white inline-flex items-center gap-1.5 focus:outline-none transition-colors">
-                        <span>{rowsPerPage}</span>
-                        <ChevronDown className="h-3 w-3 text-gray-400 dark:text-zinc-500" strokeWidth={2} />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="min-w-[80px] p-1 rounded-xl border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] shadow-none z-30">
-                        {[10, 20, 50].map((num) => (
-                          <DropdownMenuItem
-                            key={num}
-                            onClick={() => setRowsPerPage(num)}
-                            className={cn(
-                              'flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] leading-none cursor-pointer',
-                              rowsPerPage === num
-                                ? 'font-medium text-gray-900 dark:text-white bg-gray-50 dark:bg-[#222226]'
-                                : 'font-normal text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#222226]'
-                            )}
-                          >
-                            <span>{num}</span>
-                            {rowsPerPage === num && <Check className="h-3.5 w-3.5 text-gray-900 dark:text-white shrink-0" strokeWidth={2} />}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <span>rows per page</span>
-                  </div>
-
-                  {/* Center: Page numbers */}
-                  <div className="flex items-center gap-1">
-                    {getPaginationPages(currentPage, totalPages).map((p, idx) => {
-                      if (p === 'ellipsis') {
-                        return (
-                          <span
-                            key={`ellipsis-${idx}`}
-                            className="h-9 min-w-[36px] px-2.5 flex items-center justify-center text-[13px] text-gray-400 dark:text-zinc-500 select-none"
-                          >
-                            ...
-                          </span>
-                        );
-                      }
-                      const isActive = p === currentPage;
-                      return (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setCurrentPage(p)}
-                          className={cn(
-                            'h-9 min-w-[36px] px-2.5 rounded-lg text-[13px] tabular-nums transition-colors',
-                            isActive
-                              ? 'border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] font-medium text-gray-900 dark:text-white'
-                              : 'font-normal text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#18181b]'
-                          )}
-                          aria-current={isActive ? 'page' : undefined}
-                        >
-                          {p}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Right: Previous & Next */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      disabled={currentPage <= 1}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
-                      <span>Previous</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage >= totalPages}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] text-[13px] font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-[#222226] disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
-                    </button>
-                  </div>
-                </div>
-
-                  {/* Mobile Compact Single-Row Pagination Footer (flex md:hidden) */}
-                  <div className="flex md:hidden items-center justify-between gap-3 border-t border-gray-200 dark:border-[#27272a] pt-4 mt-6 pb-[env(safe-area-inset-bottom)]">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      disabled={safePage <= 1}
-                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
-                      <span>Previous</span>
-                    </button>
-
-                    <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
-                      Page {safePage} of {totalPages}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      disabled={safePage >= totalPages}
-                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border border-gray-200 dark:border-[#27272a] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-[#222226] text-gray-700 dark:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors tap-target cursor-pointer outline-none focus:outline-none"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
-                    </button>
-                  </div>
-                </>
+                <PaginationBar
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  pageSize={rowsPerPage}
+                  pageSizeOptions={[10, 20, 50]}
+                  onPageChange={setCurrentPage}
+                  onPageSizeChange={setRowsPerPage}
+                />
               )}
             </>
           ) : (
