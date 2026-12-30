@@ -98,8 +98,8 @@ export const PowerSyncProvider = ({ children }: { children: React.ReactNode }) =
     // Reactively connect only on new sign-in / account switch, disconnect and wipe database on sign-out
     const subscription = onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.user?.id) {
-        lastConnectedUserId = session.user.id;
-        if (session.user.id !== lastConnectedUserId || !db?.connected) {
+        const shouldReconnect = session.user.id !== lastConnectedUserId || !db?.connected;
+        if (shouldReconnect) {
           try {
             await connectDb(session.user.id);
           } catch (err: unknown) {

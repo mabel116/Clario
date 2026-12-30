@@ -7,6 +7,7 @@ import { useProfile } from '../../../lib/data/hooks';
 import { ProfileRepo } from '../../../lib/data/profile';
 import { useEntityReady } from '../../../lib/data/readiness';
 import { useSyncStatus } from '../../../lib/sync/hooks';
+import { formatAbsoluteSyncTime } from '../../../lib/sync/format';
 import { useToast } from '../../../components/Toast';
 import { CURRENCIES } from '../../../lib/money';
 import { cn } from '../../../lib/utils';
@@ -228,6 +229,27 @@ function SettingsForm() {
   const { data: profile } = useProfile();
   const { connected, pendingUploads, lastSyncedAt } = useSyncStatus();
   const { showToast } = useToast();
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const refreshNow = () => setNowMs(Date.now());
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNow();
+      }
+    };
+
+    refreshNow();
+    const interval = window.setInterval(refreshNow, 60000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', refreshNow);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', refreshNow);
+    };
+  }, [lastSyncedAt]);
 
   // ADR 036 entity readiness gate: holds loading skeleton until profile exists on disk or genuine 404 confirmed
   const { isLoading: isEntityLoading } = useEntityReady(
@@ -642,7 +664,7 @@ function SettingsForm() {
                     Last synced
                   </p>
                   <p className="text-[14px] font-medium text-gray-900 dark:text-white tabular-nums">
-                    {lastSyncedAt ? lastSyncedAt.toLocaleTimeString() : 'Not yet synced'}
+                    {formatAbsoluteSyncTime(lastSyncedAt, nowMs)}
                   </p>
                 </div>
               </div>

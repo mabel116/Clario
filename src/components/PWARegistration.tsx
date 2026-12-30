@@ -14,6 +14,33 @@ export function PWARegistration() {
       typeof window !== 'undefined' &&
       'serviceWorker' in navigator
     ) {
+      // Never register /sw.js during `next dev` — stale precached prod chunks break HMR.
+      // Quietly unregister lingering dev registrations and clear only `clario-cache-*` buckets.
+      if (process.env.NODE_ENV !== 'production') {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((registrations) => {
+            return Promise.all(
+              registrations.map((registration) => registration.unregister().catch(() => false))
+            );
+          })
+          .catch(() => {});
+
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((keys) => {
+              return Promise.all(
+                keys
+                  .filter((key) => key.startsWith('clario-cache-'))
+                  .map((key) => window.caches.delete(key).catch(() => false))
+              );
+            })
+            .catch(() => {});
+        }
+        return;
+      }
+
       const handleRegister = async () => {
         try {
           const registration = await navigator.serviceWorker.register('/sw.js');

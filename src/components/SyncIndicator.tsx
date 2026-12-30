@@ -2,38 +2,51 @@
 
 import React, { useEffect, useState } from 'react';
 import { useSyncStatus } from '../lib/sync/hooks';
+import {
+  formatAbsoluteSyncTime,
+  formatRelativeSyncTime,
+  isSyncStale,
+} from '../lib/sync/format';
 import { cn } from '../lib/utils';
 
 export function SyncIndicator({ className }: { className?: string } = {}) {
   const { connected, lastSyncedAt, pendingUploads } = useSyncStatus();
-  const [timeText, setTimeText] = useState('Never');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    if (!lastSyncedAt) {
-      setTimeText('Never');
-      return;
-    }
-
-    const updateTime = () => {
-      const diffMs = Date.now() - lastSyncedAt.getTime();
-      const diffSec = Math.floor(diffMs / 1000);
-      if (diffSec < 5) {
-        setTimeText('Just now');
-      } else if (diffSec < 60) {
-        setTimeText(`${diffSec}s ago`);
-      } else {
-        const diffMin = Math.floor(diffSec / 60);
-        setTimeText(`${diffMin}m ago`);
+    const refreshNow = () => setNowMs(Date.now());
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNow();
       }
     };
 
-    updateTime();
-    const interval = setInterval(updateTime, 5000);
-    return () => clearInterval(interval);
+    refreshNow();
+    const interval = window.setInterval(refreshNow, 15000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', refreshNow);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', refreshNow);
+    };
   }, [lastSyncedAt]);
 
+  const stale = isSyncStale(lastSyncedAt, nowMs);
+  const showSubline = !connected || stale;
+  const sublineText = !lastSyncedAt
+    ? 'Not synced yet'
+    : `Last synced ${formatRelativeSyncTime(lastSyncedAt, nowMs)}`;
+  const tooltipText = lastSyncedAt
+    ? `Last synced ${formatAbsoluteSyncTime(lastSyncedAt, nowMs)}`
+    : 'Not synced yet';
+
   return (
-    <div className={cn('flex items-center gap-2 text-left', className)}>
+    <div
+      title={tooltipText}
+      className={cn('flex items-center gap-2 text-left', className)}
+    >
       <span
         className={cn(
           'h-2 w-2 rounded-full shrink-0',
@@ -46,14 +59,16 @@ export function SyncIndicator({ className }: { className?: string } = {}) {
             {connected ? 'Connected' : 'Offline'}
           </span>
           {pendingUploads > 0 && (
-            <span className="text-[11px] text-amber-500 dark:text-amber-400 font-medium">
+            <span className="text-[11px] text-amber-500 dark:text-amber-400 font-medium tabular-nums">
               ({pendingUploads} queued)
             </span>
           )}
         </div>
-        <span className="text-[11px] text-gray-400 dark:text-zinc-500">
-          Last synced {timeText}
-        </span>
+        {showSubline && (
+          <span className="text-[11px] text-gray-500 dark:text-zinc-400 tabular-nums">
+            {sublineText}
+          </span>
+        )}
       </div>
     </div>
   );
